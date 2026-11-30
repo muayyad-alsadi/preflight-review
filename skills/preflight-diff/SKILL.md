@@ -1,5 +1,5 @@
 ---
-name: pr-review
+name: preflight-diff
 description: >-
   Review a local git clone between two full object ids and return markdown.
   Use when the user asks for a code review, a diff review, or to review two
@@ -173,6 +173,12 @@ Also answer:
 - When the user supplied ticket text: which requirements the diff fulfills, which it does not, and which need a person to check. Leave this out when no ticket text was supplied.
 
 ## Reply
+
+Write the reply in ASD-STE100 Simplified Technical English.
+Use short sentences. Write for readers who use English as a second
+language. Write clearly, as one human talking to another human.
+Use the same word for the same thing. Use the active voice.
+Put one idea in each sentence.
 
 Aggregate after the sub-agents return. Place the Shotgun Surgery block and the tagged quality rows under Standards, quoted, without rewriting them. File a Speculative Generality row when the spec does not ask for that symbol. When there is no spec, still file the row and say the spec was absent. Do not merge Standards into Spec, and do not rerank one axis by the other.
 

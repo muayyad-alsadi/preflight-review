@@ -1,5 +1,5 @@
 ---
-name: code-audit
+name: preflight-audit
 description: >-
   Audit an entire codebase and return markdown. Use when the user asks for a
   full codebase audit or review, not a diff between two commits.
@@ -45,7 +45,7 @@ audit. A ticket, a spec path, or ticket text is used when the user supplies it.
 An output path is used when the user supplies it.
 
 A base/head pair is not an input. When the user asks to review a diff between
-two commits, this is the wrong skill: use `pr-review` or `code-review`.
+two commits, this is the wrong skill: use `preflight-diff`.
 
 Done when the path is an existing directory.
 
@@ -391,6 +391,12 @@ Also answer:
   ticket text was supplied.
 
 ## Reply
+
+Write the reply in ASD-STE100 Simplified Technical English.
+Use short sentences. Write for readers who use English as a second
+language. Write clearly, as one human talking to human.
+Use the same word for the same thing. Use the active voice.
+Put one idea in each sentence.
 
 Aggregate after the sub-agents return. Place the Shotgun Surgery block and the
 tagged quality rows under Standards, quoted, without rewriting them. File a
