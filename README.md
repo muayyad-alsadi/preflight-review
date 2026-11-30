@@ -8,6 +8,6 @@ This skill invokes ripwire code graph to do code review for both
 This is intended to be used installed like this
 
 ```
-npx skills add alsadi/preflight-review
+npx skills add muayyad-alsadi/preflight-review
 ```
 
