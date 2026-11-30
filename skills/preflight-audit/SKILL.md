@@ -181,7 +181,8 @@ Run these together:
 - `ripwire <path> --deps --legend=compact`
 
 Return the header counts, the god-files and cycles, the top hotspots with
-`churn=`, `ccx=`, `score=`, and `top=`, the co-change groups whose
+`churn=`, `ccx=`, `score=`, and `top=`. `ccx` is cognitive complexity. Quote
+it with `loc` when the hotspot row has `loc`. Also return the co-change groups whose
 `surprising="1"` or whose imports do not link them (those groups are the
 Shotgun Surgery evidence), the seam counts (`bridges=`, `untested=`,
 `test_files=`, `seam_pairs=`) with the untested seam rows, and the `deps` health
@@ -212,7 +213,8 @@ the lens in the table, and name each kind that produced no row:
 
 | Kind | Whole-tree evidence |
 |---|---|
-| `complexity`, `verbosity`, `nesting`, `params` | panel structural + `--metrics` |
+| `complexity` (cognitive complexity, `ccx`) | panel structural + `--metrics` `ccx=` and `loc=` |
+| `verbosity`, `nesting`, `params` | panel structural + `--metrics` |
 | `duplication`, `new-clone-of-reused-helper` | `--clones` groups |
 | `dead-code` | `--dead-code` |
 | `api-surface` | `--metrics` fan-in 0; thin impls go to Standards |
@@ -225,6 +227,11 @@ The structural family bars are `bar_ccx`, `bar_loc`, `bar_nest`, and
 `bar_params`; the correctness rules are `unreachable-code`, `self-assign`,
 `suspicious-semicolon`, and `inconsistent-return`.
 
+`complexity` is cognitive complexity. The field is `ccx`. Read `ccx` with
+`loc`. `bar_ccx` is the bar. Report a symbol with `ccx` above 15. About 25
+is hard. `cx` on `--metrics` is cyclomatic complexity. Do not report `cx`
+as cognitive complexity.
+
 Read `preset=`, `enabled=`, `cut=`, `cut_reachable=`, `unavailable=`,
 `below_cut=`, and `no_family=`. `--quality-panel` is a lens and always exits 0.
 An empty `ranked=` is not a clean tree: say how many families were unavailable.
@@ -235,7 +242,8 @@ families.
 
 Return the rows you were served, the panel's `tested_scope=`, `eligible=`, and
 `deep_untested=`, and name each kind that produced none. Tag
-rows for the parent to file under Standards: `duplication` and
+rows for the parent to file under Standards: `complexity` as Cognitive
+Complexity, and quote `ccx` and `loc` on that row; `duplication` and
 `new-clone-of-reused-helper` as Duplicated Code, `params` as Data Clumps, a
 clone group with `idiom="switch-name-table"` as Repeated Switches, and
 `dead-code`, `api-surface`, and `placeholder` as Speculative Generality.
@@ -300,9 +308,9 @@ Judge the smells those commands can show: Mysterious Name, Feature Envy,
 Divergent Change, Middle Man, and Refused Bequest. Cite a documented rule as
 `file` plus the rule when one breaks. A baseline smell names itself and the
 ripwire row. Primitive Obsession and Message Chains have no ripwire row: report
-them as not measured. Leave Duplicated Code, Data Clumps, Repeated Switches,
-Shotgun Surgery, and Speculative Generality to Quality and Evidence. Do not
-open a file to hunt for a smell.
+them as not measured. Leave Cognitive Complexity, Duplicated Code, Data
+Clumps, Repeated Switches, Shotgun Surgery, and Speculative Generality to
+Quality and Evidence. Do not open a file to hunt for a smell.
 
 ### Spec
 
@@ -325,6 +333,7 @@ looks wrong. Return the doc-drift rows that contradict the spec.
 | Smell | Evidence | Judgement |
 |---|---|---|
 | Mysterious Name | `naming-*` lint hit in scope | name the rule |
+| Cognitive Complexity | `ccx` on `--metrics`, `--hotspots`, or quality `complexity` | read with `loc`; above 15 is the row; about 25 is hard |
 | Duplicated Code | `--clones` group, or reimplemented helper | Rule of Three; `demoted="1"` is judgement |
 | Feature Envy | high `cbo` on a ranked symbol | possible |
 | Data Clumps | quality `params` | bundle, or leave it |
@@ -368,7 +377,8 @@ audited tree:
   implementation is unreachable; otherwise it is Speculative Generality.
 - A `quality-panel` row is evidence, not a finding. A `sev="minor"` numeric row
   on `complexity`, `verbosity`, `nesting`, or `params` stays out unless the tree
-  shows a concrete trigger.
+  shows a concrete trigger. `complexity` is cognitive complexity (`ccx`).
+  File that row under Standards as Cognitive Complexity.
 
 Confirm a finding by reading only its symbol,
 `ripwire <path> --expand=SYM --legend=compact`, or MCP `fetch_body` on the

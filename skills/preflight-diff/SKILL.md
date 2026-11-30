@@ -99,11 +99,13 @@ Run `ripwire <path> --quality-delta=<base>..<head> --legend=compact`. Both ids a
 
 The twelve kinds are `complexity`, `verbosity`, `nesting`, `params`, `duplication`, `dead-code`, `api-surface`, `error-masking`, `short-horizon-churn`, `new-clone-of-reused-helper`, `placeholder`, and `defect-shape`.
 
+`complexity` is cognitive complexity. The field is `ccx`. Read the `ccx` delta with `loc`. Report a rise that pushes a changed symbol above 15. About 25 is hard. A rise from 12 to 22 is the row to report. `cx` is cyclomatic complexity. Do not report `cx` as cognitive complexity.
+
 Read `gating=` and every `origin="new-symbol"` row. Exit 0 means nothing that already existed got worse. Open the rows before treating the change as clean. A renamed or moved symbol reads as new, so a regression that arrived with the move is on a new-symbol row.
 
 `short-horizon-churn` prints `churn="unavailable"` on this form. That kind was not measured. Exit 6 means the report is partial: name `kinds_skipped=` and keep the rows that were computed.
 
-Return every row, and name each kind that produced none. Tag rows for the parent to file under Standards: `duplication` and `new-clone-of-reused-helper` as Duplicated Code, `params` as Data Clumps, a `duplication` row with `idiom="switch-name-table"` as Repeated Switches, and `dead-code`, `api-surface`, and `placeholder` as Speculative Generality.
+Return every row, and name each kind that produced none. Tag rows for the parent to file under Standards: `complexity` as Cognitive Complexity, and quote `ccx` and `loc` on that row; `duplication` and `new-clone-of-reused-helper` as Duplicated Code, `params` as Data Clumps, a `duplication` row with `idiom="switch-name-table"` as Repeated Switches, and `dead-code`, `api-surface`, and `placeholder` as Speculative Generality.
 
 ### Reuse
 
@@ -129,7 +131,7 @@ Read the standards files. Then, only when `HEAD` is the head id, issue these tog
 
 When `HEAD` is not the head id, those three commands describe the wrong tree. Return that sentence and skip them.
 
-Judge the smells those commands can show: Mysterious Name, Feature Envy, Divergent Change, Middle Man, and Refused Bequest. Cite a documented rule as `file` plus the rule when one breaks. A baseline smell names itself and the ripwire row. Primitive Obsession and Message Chains have no ripwire row: report them as not measured. Leave Duplicated Code, Data Clumps, Repeated Switches, Shotgun Surgery, and Speculative Generality to Quality and Evidence. Do not open a file to hunt for a smell.
+Judge the smells those commands can show: Mysterious Name, Feature Envy, Divergent Change, Middle Man, and Refused Bequest. Cite a documented rule as `file` plus the rule when one breaks. A baseline smell names itself and the ripwire row. Primitive Obsession and Message Chains have no ripwire row: report them as not measured. Leave Cognitive Complexity, Duplicated Code, Data Clumps, Repeated Switches, Shotgun Surgery, and Speculative Generality to Quality and Evidence. Do not open a file to hunt for a smell.
 
 ### Spec
 
@@ -140,6 +142,7 @@ Skip this sub-agent when Context found no spec. Otherwise report, quoting the sp
 | Smell | Evidence | Judgement |
 |---|---|---|
 | Mysterious Name | `naming-*` lint hit in the diff | name the rule |
+| Cognitive Complexity | quality `complexity` (`ccx` delta) on a changed symbol | read with `loc`; a rise above 15, or to about 25, is the row |
 | Duplicated Code | quality `duplication` or `new-clone-of-reused-helper`, or a clone group | Rule of Three; `demoted="1"` stays a judgement |
 | Feature Envy | high `cbo` on a changed symbol | possible Feature Envy |
 | Data Clumps | quality `params` | bundle, or leave it |
@@ -161,7 +164,7 @@ A finding is a bug, a security issue, or a significant performance problem this 
 
 Each finding's file and lines are lines this diff changes. Each finding names the file, the line range, the header, and the trigger. Three findings is the maximum. Keep the three with the largest impact. When the impact is high and the evidence is thin, write the finding and say what is still uncertain.
 
-A quality row is evidence for a finding when it names a symbol this diff changes. A `gating` row, and any `defect-shape` row whose `defect` is `format-arity`, is a finding. A new-symbol row is a finding when its kind is `duplication`, `new-clone-of-reused-helper`, `error-masking`, `placeholder`, or `defect-shape`. A `sev="minor"` numeric delta on `complexity`, `verbosity`, `nesting`, or `params` stays out unless the diff shows a concrete trigger. The drill-down table names the kind. The reply does not apply its Fix column.
+A quality row is evidence for a finding when it names a symbol this diff changes. A `gating` row, and any `defect-shape` row whose `defect` is `format-arity`, is a finding. A new-symbol row is a finding when its kind is `duplication`, `new-clone-of-reused-helper`, `error-masking`, `placeholder`, or `defect-shape`. A `sev="minor"` numeric delta on `complexity`, `verbosity`, `nesting`, or `params` stays out unless the diff shows a concrete trigger. `complexity` is cognitive complexity (`ccx`). File that row under Standards as Cognitive Complexity. The drill-down table names the kind. The reply does not apply its Fix column.
 
 `A==B` is an empty quality report.
 
