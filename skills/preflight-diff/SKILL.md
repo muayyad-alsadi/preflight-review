@@ -7,6 +7,8 @@ description: >-
   review two git SHAs or revisions. Reports defects, fix suggestions, behavior
   impact, repo standards, code smells, and spec or review-feedback alignment as
   separate sections.
+metadata:
+  author: Muayyad Alsadi
 ---
 
 # Review
