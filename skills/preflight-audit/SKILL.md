@@ -404,9 +404,11 @@ Also answer:
 
 Write the reply in ASD-STE100 Simplified Technical English.
 Use short sentences. Write for readers who use English as a second
-language. Write clearly, as one human talking to human.
+language. Write clearly, as one human talking to another human.
 Use the same word for the same thing. Use the active voice.
 Put one idea in each sentence.
+
+Use the Minto Pyramid structured-thinking style. Put the summary and status first, then support them with Findings, Standards, and Spec. Keep problems and human checks open. Put raw quoted rows, clean checks, fulfilled ticket items, and scope exclusions inside `<details>`.
 
 Aggregate after the sub-agents return. Place the Shotgun Surgery block and the
 tagged quality rows under Standards, quoted, without rewriting them. File a
@@ -417,64 +419,84 @@ Standards into Spec, and do not rerank one axis by the other.
 ```markdown
 # Audit
 
-Audited `<path>` at `<sha or "no git history">`.
+Target: `<path>` at `<sha or "no git history">` (<files> files, <symbols> symbols, <N> modules)  
+**Status:** Effort: <1-5>/5 · Tests: <M>/<K> functions tested; <U>/<B> seams untested · Security: <No, or one short header>
 
-## Scope
+## Summary
 
-- <files> files, <symbols> symbols, <N> modules
-- Excluded: <vendored or build dirs, or `none`>
-
-## Effort
-
-<1-5>
-
-## Tests
-
-<M> of <K> functions reached by an indexed test; <U> of <B> cross-module
-call edges have no test.
-
-## Security
-
-<No, or one short header>
-
-## Tickets
-
-<only when the user supplied ticket text>
-
-- Fulfilled: <short list>
-- Not fulfilled: <short list>
-- Needs a person: <short list>
+- **Findings:** <worst finding, or `None`>
+- **Standards:** <worst standards issue, or `None`>
+- **Spec:** <worst spec gap, `Aligned`, or `no spec available`>
 
 ## Findings
 
 ### <header>
 
+<one-sentence conclusion: what is wrong and its impact>
+
 - File: `<path>`
 - Lines: <start>-<end>
 - Trigger: <the input or state that causes the failure>
 
-<what is wrong, and which evidence showed it>
+<details>
+<summary>Evidence</summary>
+
+<quoted ripwire row or symbol body>
+
+</details>
+
+## Tickets
+
+<only when the user supplied ticket text>
+
+- **Not fulfilled:** <short list, or `None`>
+- **Needs a person:** <short list, or `None`>
+
+<details>
+<summary>Fulfilled (<N>)</summary>
+
+<short list of fulfilled items>
+
+</details>
 
 ## Standards
 
-<the Standards report, plus the quoted Shotgun Surgery block and tagged
-quality rows>
+<one-sentence takeaway, plus only concrete rule breaks or high-signal smells>
+
+<details>
+<summary>Evidence: quoted ripwire rows, Shotgun Surgery, and clean checks</summary>
+
+<quoted Shotgun Surgery block, tagged quality rows, and smells with no hits or not measured>
+
+</details>
 
 ## Spec
 
-<the Spec report, or `no spec available`>
+<one-sentence takeaway: missing, partial, or wrong items — or `no spec available`>
 
-## Summary
+<details>
+<summary>Spec details and aligned requirements</summary>
 
-<findings on each axis, and the worst issue within that axis>
+<quoted spec lines and aligned items>
+
+</details>
+
+<details>
+<summary>Scope & exclusions</summary>
+
+- Scope: <files> files, <symbols> symbols, <N> modules
+- Excluded: <vendored or build dirs, or `none`>
+
+</details>
 ```
 
-When there are no findings, write `## Findings` and `None`. Say `+dirty` on the
-stamp when the tree differed from the sha. Done when the reply names the
-audited path and its stamp and includes effort, tests, security, findings,
-standards, spec, and the summary. The Tickets section is present only when the
-user supplied ticket text. The summary names a worst issue per axis and does
-not pick a winner across axes.
+When there are no findings, write `## Findings` and `None`. Omit the `<details>`
+block under Spec when no spec is available. Say `+dirty` on the stamp when the
+tree differed from the sha. Done when the reply names the audited path and its
+stamp and includes effort (`<1-5>/5`), tests, security, findings, standards,
+spec, and the summary. The Tickets section is present only when the user
+supplied ticket text. The summary names a worst issue per axis and does not
+pick a winner across axes.
 
 When the user gives an output path, write that markdown there and report the
 file length in bytes.
