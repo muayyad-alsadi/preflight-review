@@ -5,6 +5,8 @@ Install them, then ask your coding agent to run one skill.
 
 You need a local git clone. The agent reads that clone on your machine.
 
+Here is a [sample review output](https://gist.github.com/muayyad-alsadi/bceb7bca84169ed231e2f7583391aae2) on a real-world case (duckdb PR).
+
 ## Install
 
 You need Node.js 22.20 or later.
