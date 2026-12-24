@@ -24,8 +24,12 @@ Open the agent chat. Type `/` and choose the skill name.
 
 | Skill | Use it when |
 | --- | --- |
-| `preflight-diff` | You want a review of the change between two commits. |
-| `preflight-audit` | You want an audit of the whole source tree. |
+| `preflight-diff` | You want a fast review of the change between two commits or in the working tree. |
+| `preflight-audit` | You want a fast audit of the whole source tree. |
+| `preflight-deep-diff` | You want a deep diff review (runs `preflight-diff` plus ABI/layout, DMM, safety proof, field affinity, comment coherence, naming consistency, and cross-root framework reuse in one run). |
+| `preflight-deep-audit` | You want a deep codebase audit (runs `preflight-audit` plus deepening opportunities, arch rules, field affinity, comment coherence, naming consistency, flags, stray branches, tool health, and cross-root framework reuse in one run). |
+
+Run only one skill per task. A deep skill already runs its base skill and returns one merged report.
 
 You can also write a normal request and name the skill in that request.
 

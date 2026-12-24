@@ -13,7 +13,9 @@ metadata:
 
 The host model writes the audit. The reply is markdown.
 
-Ripwire answers structural questions. Prefer the ripwire MCP verb when it is the same question. When that server is not active, follow Ripwire setup before any ripwire step. The tree, not a diff, is the subject. Every command below ranks or measures symbols against the rest of the same tree. There is no base id and no head id. Use MCP `batch` for per-symbol queries.
+Ripwire answers structural questions. Prefer the ripwire MCP verb when it is the same question: MCP sends legend definitions and bodies once per session. When that server is not active, follow Ripwire setup before any ripwire step. The tree, not a diff, is the subject. Every command below ranks or measures symbols against the rest of the same tree. There is no base id and no head id. Use MCP `batch` (or CLI `--batch=-`) for per-symbol queries.
+
+Keep CLI output compact. Pass `--format=lines` (zero XML legend; cannot combine with `--legend=`) on the row verbs (`--for`, `--callers`, `--callees`, `--defs`, `--impact`, `--uses`, `--grep`, `--regex`, `--exemplar`, `--quality-delta`, `--test-gate`, `--expand`). Pass `--legend=dict` on XML-only verbs (`--clones`, `--lint`, `--metrics`, `--graph-query`, `--doc-drift`, `--hotspots`, `--cochange`, `--seams`, `--deps`, `--dead-code`, `--quality-panel`, `--lego`). Never pass `--legend=` to non-XML verbs (`--report`, `--recall`, `--situ`).
 
 Read code only through ripwire: rank first, then `--expand=SYM` or MCP `fetch_body` on a symbol it returned. Do not `cat` a file, do not read a whole file, and do not walk the tree by hand. **Targeted verification exception:** to confirm or falsify a concrete candidate finding, a sub-agent or the parent may use Ripwire MCP `find_symbol` -> `fetch_body`, `slice` (`@FILE:LINE`, `flow=back|fwd|both`), or a targeted read-only lookup of a directly referenced callee, type, or macro. Discard falsified candidates silently.
 
@@ -45,7 +47,7 @@ This is what the audit judges the tree against. Gather it before the sub-agents.
 
 ### Scope
 
-Run `ripwire <path> --report --exclude=<vendored-or-build-dir>` once. Quote its header (files, symbols, edges, modules) and the module list, capped at the first 40 lines.
+Run `ripwire <path> --report --exclude=<vendored-or-build-dir>` and `ripwire <path> --skipped --legend=dict` once. Quote the `--report` header (files, symbols, edges, modules), the module list (capped at the first 40 lines), and any files dropped by `--skipped` (size ceiling or unindexed) so blind spots are disclosed.
 
 Add one `--exclude` per vendored tree or build output (`vendor`, `third_party`, `node_modules`, `target`, `build`, `dist`) so a copied dependency does not read as duplicate, dead, or churny code. Name every exclusion in the reply. The report is markdown and takes no `--legend`.
 
@@ -57,7 +59,7 @@ Look for the project objective and the requirements, in this order:
 2. `README.md` stating the project objective as a whole.
 3. One requirements or design file under `docs/`, `specs/`, or `.scratch/`, found with `git --no-pager -C <path> ls-files` (or `find` when there is no git) and named for the project or the audited module. Read that one file.
 
-Before trusting a design doc, run `ripwire <path> --doc-drift --legend=compact` (or MCP `doc_drift`). A doc with drift rows is read with suspicion, not as fact.
+Before trusting a design doc, run `ripwire <path> --doc-drift --legend=dict` (or MCP `doc_drift`). A doc with drift rows is read with suspicion, not as fact. Treat unstubbed foreign symbols under `.pyi` stub packages as partial-stub unchecked, not doc drift.
 
 Done when the spec or feedback text is in hand, or when the search finished with no spec. No spec and no prior feedback means the Spec sub-agent is not started, and the reply says `no spec available`.
 
@@ -107,13 +109,14 @@ Pass each sub-agent the path, the stamp, the Scope header, the module list, and 
 Read `ripwire-fresh-eyes` and follow its maintenance-hotspots pass and its hidden-coupling pass. Leave dead-code, clones, and lint to Quality.
 
 Run these together:
-- `ripwire <path> --hotspots --legend=compact --limit=20`
-- `ripwire <path> --cochange --cochange-groups --legend=compact`
-- `ripwire <path> --seams --legend=compact`
-- `ripwire <path> --deps --legend=compact`
+- `ripwire <path> --hotspots --legend=dict --limit=20`
+- `ripwire <path> --cochange --cochange-groups --legend=dict`
+- `ripwire <path> --seams --legend=dict`
+- `ripwire <path> --deps --legend=dict`
+- `ripwire <path> --communities --legend=dict`
 
 Return:
-- Header counts, god-files, cycles, and top hotspots with `churn=`, `ccx=`, `score=`, and `top=` (`ccx` is cognitive complexity; quote it with `loc` when present).
+- Header counts, god-files, cycles, natural module communities (`--communities`), and top hotspots with `churn=`, `ccx=`, `score=`, and `top=` (`ccx` is cognitive complexity; quote it with `loc` when present).
 - Co-change groups whose `surprising="1"` or whose imports do not link them (**Shotgun Surgery** evidence).
 - Seam counts (`bridges=`, `untested=`, `test_files=`, `seam_pairs=`) with the untested seam rows, the `deps` health (`ccd`, `acd`, `nccd`, `shape`), and whether any generated files appear out of sync with source definitions.
 - `test_files=` from seams with its own meaning: the test files whose calls seed the seam reach, not the number of test files in the tree. Do not call it the test count. Do not repeat the parent's Scope report.
@@ -123,23 +126,29 @@ Return:
 Read `ripwire-quality-bar` "Before you converge: the wide-angle read" and "Read the structural row as a PROFILE". This is the wide-angle read, not a delta: do not run `--quality-delta`, do not enter the fix loop, do not ack a finding, and do not pin a baseline.
 
 Run these together:
-- `ripwire <path> --quality-panel=default --legend=compact --limit=40`
-- `ripwire <path> --metrics --legend=compact --top-k=40`
-- `ripwire <path> --clones --legend=compact --limit=40`
-- `ripwire <path> --dead-code --legend=compact`
-- `ripwire <path> --regex='\b(TODO|FIXME|XXX|HACK)\b' --legend=compact --limit=40`
-- `ripwire <path> --lint --legend=compact --lint-ignore=unsafe-,weak-crypto,naming- --limit=100`
+- `ripwire <path> --quality-panel=default --legend=dict --limit=40`
+- `ripwire <path> --metrics --legend=dict --top-k=40`
+- `ripwire <path> --graph-query='ccx(kind(all,fn),15)' --legend=dict --top-k=40`
+- `ripwire <path> --graph-query='callers(ccx(kind(all,fn),15),3)' --legend=dict --top-k=40`
+- `ripwire <path> --clones --legend=dict --limit=40`
+- `ripwire <path> --dead-code --legend=dict`
+- `ripwire <path> --regex='\b(TODO|FIXME|XXX|HACK)\b' --format=lines --limit=40`
+- `ripwire <path> --lint --legend=dict --lint-ignore=unsafe-,weak-crypto,naming- --limit=100`
 
-The twelve kinds do not all map to one whole-tree verb. Cover each kind with its whole-tree lens, and name each kind that produced no row:
-- `complexity` (cognitive complexity, `ccx`) -> panel structural + `--metrics` `ccx=` and `loc=`
-- `verbosity`, `nesting`, `params` -> panel structural + `--metrics`
-- `duplication`, `new-clone-of-reused-helper` -> `--clones` groups
-- `dead-code` -> `--dead-code`
+Use the `ccx(...)` and `callers(ccx(...),3)` pair to separate safe quick-win refactors (high `ccx`, small caller closure) from staged refactors (high `ccx`, wide caller closure).
+
+The sixteen quality kinds do not all map to one whole-tree verb. Cover each kind with its whole-tree lens, and name each kind that produced no row:
+- `complexity` (cognitive complexity, `ccx`) -> panel structural + `--metrics` `ccx=` and `loc=` + `--graph-query='ccx(kind(all,fn),15)'`
+- `verbosity`, `nesting`, `params`, `tangle` -> panel structural + `--metrics`
+- `duplication`, `new-clone-of-reused-helper` -> `--clones` groups (18-token exact floor)
+- `dead-code` -> `--dead-code` (verify `.pyi` stubs and Python mixin `self.` overrides before reporting)
 - `api-surface` -> `--metrics` fan-in 0; thin impls go to Standards
+- `coupling` -> `--deps` cycles and cross-area coupling
 - `error-masking` -> `--lint` `empty-catch` rows
 - `short-horizon-churn` -> `--hotspots --since='90 days ago'`
 - `placeholder` -> the TODO/FIXME/XXX/HACK rows
 - `defect-shape` -> `--lint` correctness rows (`sev="warn"` or `"error"`)
+- `super-linear`, `perf-shape` -> `--lint` `cache-*` / `atom-*` rows and expanded hot loops
 
 The structural family bars are `bar_ccx`, `bar_loc`, `bar_nest`, and `bar_params`; the correctness rules are `unreachable-code`, `self-assign`, `suspicious-semicolon`, and `inconsistent-return`.
 
@@ -158,9 +167,9 @@ Return the rows you were served, the panel's `tested_scope=`, `eligible=`, and `
 
 List the code modules the Scope report ranks highest, up to ten, and skip doc and test-only clusters. Query the job each module does.
 
-For each module, read `ripwire-reuse-first` and follow "Retrieve by ROLE": MCP `for` (`task="<the job this module does>"`) or `ripwire <path> --for="<the job this module does>"`. Use MCP `batch` when several fit.
+For each module, read `ripwire-reuse-first` and follow "Retrieve by ROLE": MCP `batch` of `for` queries (`task="<the job this module does>"`) or `ripwire <path> --for="<the job this module does>" --format=lines`.
 
-Then read `ripwire-fresh-eyes` and run only its duplicate-bodies step, `ripwire <path> --clones --legend=compact --limit=40`, and keep the groups whose members sit in different modules: those are reimplemented helpers. Name both symbols in each such group. The quality rows stay with the Quality sub-agent.
+Then read `ripwire-fresh-eyes` and run only its duplicate-bodies step, `ripwire <path> --clones --legend=dict --limit=40`, and keep the groups whose members sit in different modules: those are reimplemented helpers. Prioritize groups with high `cochange="C/T"` (clones edited together repeatedly are active Shotgun Surgery). When a local framework or library checkout is available alongside the repo, also check cross-root reuse with `ripwire <path> <framework-path> --clones --legend=dict --limit=40` and `ripwire <framework-path> --graph-query='doc(kind(all,cls),"<keywords>")' --legend=dict`. Name both symbols in each such group. The quality rows stay with the Quality sub-agent.
 
 A symbol whose job another symbol already does is a candidate finding. Name both symbols (and verify via `find_symbol` / `fetch_body` that the existing helper truly shares the required semantics before reporting).
 
@@ -174,24 +183,24 @@ Done when every module in Scope has a role-retrieval result, the clone pass has 
 ### Security
 
 When the ranked head contains a symbol that parses, deserializes, execs, touches auth/crypto, or serves a network boundary, read `ripwire-security-scan` and follow its code-scanning trigger. One pass, not one pass per symbol. Send these together:
-- `ripwire <path> --lint --legend=compact --lint-select=unsafe-,weak-crypto,c-style-cast --limit=100`
-- `ripwire <path> --grep-in=any --regex='(system|popen|eval|exec|deserialize|pickle\.loads|strcpy|sprintf)\s*\(' --legend=compact --limit=100`
-- one `ripwire <path> --graph-query='callees(name("SYM"),6)' --legend=compact` for each untrusted-input entry point, capped at five, where `SYM` is a parser, handler, or command/network entry point from the ranked head.
+- `ripwire <path> --lint --legend=dict --lint-select=unsafe-,weak-crypto,c-style-cast --limit=100`
+- `ripwire <path> --grep-in=any --regex='(system|popen|eval|exec|deserialize|pickle\.loads|strcpy|sprintf)\s*\(' --format=lines --limit=100`
+- one `ripwire <path> --graph-query='callees(name("SYM"),6)' --legend=dict` for each untrusted-input entry point, capped at five, where `SYM` is a parser, handler, or command/network entry point from the ranked head.
 
 Also check expanded boundary symbols for untrusted-input edge cases (malformed delimiters, NUL bytes, non-ASCII/UTF-8, empty input, integer overflow, unbounded allocations) and use MCP `slice` (`@FILE:LINE`, `flow=fwd`) if a taint path is unclear.
 
-Use the Evidence sub-agent's `--seams` block; do not repeat it. Read `capped=`, `shown=`, and each rule's `rows_capped=` before concluding a rule is absent. Every `--grep` here uses `--grep-in=any`; if one did not, say so. Done when that pass has been run, or when no ranked symbol is on such a path. Say "structural triage, not a taint proof".
+Use the Evidence sub-agent's `--seams` block; do not repeat it. When the tree contains `SKILL.md` or `.mcp.json` files, also run `ripwire <path> --scan-skills=<path>` (a `CRITICAL` row is a hard security finding). Read `capped=`, `shown=`, and each rule's `rows_capped=` before concluding a rule is absent. Every `--grep` here uses `--grep-in=any`; if one did not, say so. Done when those passes have been run, or when no ranked symbol or file is on such a path. Say "structural triage, not a taint proof".
 
 ### Standards
 
 Read the standards files. Then issue these together:
 
-- **Full built-in AST lint**: `ripwire <path> --lint --legend=compact --limit=100`. Keep hits in the audited scope and route them cleanly:
+- **Full built-in AST lint**: `ripwire <path> --lint --legend=dict --limit=100`. Keep hits in the audited scope and route them cleanly:
   - `naming-*` -> **Mysterious Name** (Standards; name the rule and the files with the highest counts)
   - `unsafe-c-fn`, `weak-crypto`, `empty-catch`, `unreachable-code`, `self-assign`, `suspicious-semicolon` -> candidate **Findings**
   - `cache-*` (`cache-heap-alloc-in-loop`, `cache-shared-ptr-by-value`, `cache-node-container`, etc.), `atom-*`, `c-style-cast`, `goto`, `inconsistent-return` -> **Standards** (or **Findings** if on a confirmed hot path / defect trigger)
-- **Structural metrics**: `ripwire <path> --metrics --legend=compact --top-k=40`. Read `cbo`, `lcom4`, `loc`, `humps`, `deep`, and fan-out on the ranked head. High `cbo` against the other rows is possible **Feature Envy**. `lcom4>1` on a class is possible **Divergent Change**. A symbol with tiny `loc` and fan-out 1 is a possible **Middle Man**.
-- **Interface contract**: `ripwire <path> --graph-query='kind(all,iface)' --legend=compact --top-k=40` to list the interfaces, then one MCP `lego` / `ripwire <path> --lego=<Type> --legend=compact` per interface that has implementors, capped at ten, through MCP `batch` when it fits. A hit is an implementor missing most of the contract (**Refused Bequest**). No interface with implementors means not applicable.
+- **Structural metrics**: `ripwire <path> --metrics --legend=dict --top-k=40`. Read `cbo`, `lcom4`, `loc`, `ccx`, `dens`, `humps`, `deep`, and fan-out on the ranked head. High `cbo` against the other rows is possible **Feature Envy**. `lcom4>1` on a class is possible **Divergent Change**. A symbol with tiny `loc`, low `ccx`, and fan-out 1 is a possible **Middle Man** (shallow pass-through; apply the deletion test: does deleting it concentrate complexity or just remove indirection?).
+- **Interface contract**: `ripwire <path> --graph-query='kind(all,iface)' --legend=dict --top-k=40` to list the interfaces, then one MCP `lego` / `ripwire <path> --lego=<Type> --legend=dict` per interface that has implementors, capped at ten, through MCP `batch` when it fits. A hit is an implementor missing most of the contract (**Refused Bequest**), or an interface with only one implementor (possible **Speculative Generality** / hypothetical seam). No interface with implementors means not applicable.
 
 On the ranked symbols you inspect via `--expand=SYM` or MCP `fetch_body` (do not browse files at random), also judge for:
 1. **Primitive Obsession**: repeated raw primitive tuples (e.g., `(ptr, len, pos)` or raw status/type strings) passed across 2+ helpers where a small value/cursor/enum type clarifies invariants.
@@ -214,7 +223,7 @@ Skip this sub-agent when Context found no spec and no prior human feedback. Othe
 - Requirements that look implemented but whose implementation looks wrong (including edge-case parity with referenced external specs such as SQL dialects, RFCs, or protocols).
 - Prior human review comments: mark each as `Resolved`, `Partially resolved`, or `Unresolved`.
 
-For each requirement, capped at ten, run MCP `for` / `ripwire <path> --for="<the requirement>"` (MCP `batch` when several fit), and MCP `mentions` / `ripwire <path> --mentions=<SYM>` for each symbol it resolves to, to link that symbol to a design doc. A requirement with no ranked implementation is missing. A requirement whose only implementation is a placeholder (`TODO`/`FIXME`), dead code (`--dead-code`), or a dark gate (`--flags`) is partial. Read only the symbol a requirement resolves to, with `--expand=SYM` or MCP `fetch_body`, when the implementation looks wrong. Return the doc-drift rows that contradict the spec.
+For each requirement, capped at ten, run MCP `for` / `ripwire <path> --for="<the requirement>" --format=lines` (or `--for=@<spec-file> --format=lines` for a long spec; use MCP `batch` when several fit), and MCP `mentions` / `ripwire <path> --mentions=<SYM> --legend=dict` for each symbol it resolves to, to link that symbol to a design doc. A requirement with no ranked implementation is missing. A requirement whose only implementation is a placeholder (`TODO`/`FIXME`), dead code (`--dead-code`), or a dark gate (`--flags`) is partial. Read only the symbol a requirement resolves to, with `--expand=SYM` or MCP `fetch_body`, when the implementation looks wrong. Return the doc-drift rows that contradict the spec.
 
 ## Type of Code smells
 
@@ -252,7 +261,7 @@ A quality or lint row is evidence for a finding when it names a symbol in the au
 - `dead-code` is a finding only when the spec asks for the feature and the implementation is unreachable; otherwise it is Speculative Generality.
 - A `quality-panel` row is evidence, not a finding. A `sev="minor"` numeric row on `complexity`, `verbosity`, `nesting`, or `params` stays out unless the tree shows a concrete trigger. `complexity` is cognitive complexity (`ccx`). File that row under Standards as Cognitive Complexity. The drill-down table names the kind. The reply does not apply its Fix column verbatim—write a concrete, repo-grounded `Fix suggestion` instead.
 
-Confirm a finding by reading only its symbol, `ripwire <path> --expand=SYM --legend=compact`, or MCP `fetch_body` on the handle already returned (or `slice` for taint/dataflow confirmation). Do not open whole source files.
+Confirm a finding by reading only its symbol, `ripwire <path> --expand=SYM --format=lines`, or MCP `fetch_body` on the handle already returned (or `slice` for taint/dataflow confirmation, or `--verify='calls(A,B)'` for closed claims). Once a concrete defect site is confirmed, run `ripwire <path> --for="<short defect description>" --given=FILE:SYM --format=lines` to check sibling functions for the same bug. Do not open whole source files.
 
 Beyond the tool rows, read the ranked head once: `--expand` the top ten symbols from `--metrics`, plus any symbol a lens flagged. A bug that no row names still needs the same concrete trigger.
 
@@ -372,6 +381,7 @@ Target: `<path>` at `<sha or "no git history">` (<files> files, <symbols> symbol
 <summary>Scope & exclusions</summary>
 
 - Scope: <files> files, <symbols> symbols, <N> modules
+- Skipped (size/unindexed): <rows from --skipped, or `none`>
 - Excluded: <vendored or build dirs, or `none`>
 
 </details>

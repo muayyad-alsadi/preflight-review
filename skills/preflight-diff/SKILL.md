@@ -15,7 +15,9 @@ metadata:
 
 The host model writes the review. The reply is markdown.
 
-Ripwire answers structural questions. Prefer the ripwire MCP verb when it is the same question. When that server is not active, follow Ripwire setup before any ripwire step. In commit-range mode, the two-commit quality question stays the CLI (`--quality-delta=<base>..<head>`); in workspace mode, MCP `quality_delta` and `situational_awareness` compare the working tree to `HEAD` directly. Use MCP `batch` for per-symbol queries.
+Ripwire answers structural questions. Prefer the ripwire MCP verb when it is the same question: MCP sends legend definitions and bodies once per session. When that server is not active, follow Ripwire setup before any ripwire step. In commit-range mode, the two-commit quality question stays the CLI (`--quality-delta=<base>..<head> --format=lines`). On a multi-commit branch with uncommitted edits, use `--quality-delta=<base>.. --format=lines` (never bare `=<base>`, which compares `<base>` against `<base>~1`). In workspace mode, MCP `quality_delta` and `situational_awareness` compare the working tree to `HEAD` directly. Use MCP `batch` (or CLI `--batch=-`) for per-symbol queries.
+
+Keep CLI output compact. Pass `--format=lines` (zero XML legend; cannot combine with `--legend=`) on the row verbs (`--for`, `--callers`, `--callees`, `--defs`, `--impact`, `--uses`, `--grep`, `--regex`, `--exemplar`, `--quality-delta`, `--test-gate`, `--expand`). Pass `--legend=dict` on XML-only verbs (`--clones`, `--lint`, `--metrics`, `--map-diff`, `--graph-query`, `--doc-drift`, `--pr-context`, `--lego`). Never pass `--legend=` to non-XML verbs (`--situ`, `--recall`, `--report`).
 
 A diff hunk is the change under review. Do not browse source files or call `fetch_body` to hunt for smells. **Targeted verification exception:** to confirm or falsify a concrete candidate finding, a sub-agent or the parent may use Ripwire MCP `find_symbol` -> `fetch_body`, `slice` (`@FILE:LINE`, `flow=back|fwd|both`), `edit_check`, or a targeted read-only lookup of a directly referenced callee, type, or macro. Discard falsified candidates silently.
 
@@ -108,28 +110,46 @@ Pass each sub-agent the path, mode (`range` or `workspace`), the resolved ref(s)
 
 Read `ripwire-change-check` and follow "The one-shot bundle".
 
-- **Workspace mode**: run MCP `situational_awareness` (or `ripwire <path> --situ --legend=compact`) for blast radius, `tests_to_run`, and forgotten co-change partners.
-- **Range mode when `HEAD` is the head id**: run `ripwire <path> --pr-context=<base> --legend=compact --max-tokens=8000`. Do not repeat the component steps that bundle already contains.
-- **Range mode when `HEAD` is not the head id**: that bundle describes the wrong tree. Read `ripwire-navigate` and run one `--impact=SYM` (or `@FILE:LINE` via MCP `batch`) for each symbol the diff changes, plus MCP `cochange` for changed files. Do not also run `--callers`.
+- **Workspace mode**: run MCP `situational_awareness` (or `ripwire <path> --situ`, with no `--legend=` flag) for blast radius, `tests_to_run`, and forgotten co-change partners, plus `ripwire <path> --test-gate --format=lines` (exit 4 means untested symbols sit in the blast radius).
+- **Range mode when `HEAD` is the head id**: run `ripwire <path> --pr-context=<base> --legend=dict --max-tokens=8000` and `ripwire <path> --test-gate --format=lines` (when uncommitted or checked-out branch matches). When large non-code or planning directories (such as `goals/`) dominate the diff, pass `--exclude=<dir>` so per-symbol blast-radius rows are not trimmed. Do not repeat the component steps that bundle already contains.
+- **Range mode when `HEAD` is not the head id**: that bundle describes the wrong tree. Read `ripwire-navigate` and run MCP `batch` (or CLI `--batch=-` / `--impact=SYM --format=lines --limit=20`) for each symbol the diff changes, plus MCP `cochange` for changed files. Do not also run `--callers`.
 
-If the diff modifies markdown docs (and the live tree matches the target), also run MCP `doc_drift` on those docs to catch broken anchors.
+When the live tree matches the target, also run:
+- `ripwire <path> --edit-check=SYM --format=lines` (or MCP `edit_check`; add `--task="<goal>"` when a goal or spec is supplied) on changed public or multi-caller symbols to detect `status="contract-change"` and `incompatible="1"` 1-hop callers.
+- `ripwire <path> --safe-delete=SYM --legend=dict` for any symbol deleted in the diff, to check whether live callers remain.
+- `ripwire <path> --verify='calls(A,B)'` or `--verify='unused(X)'` to confirm any closed safety claim before reporting it.
+
+If the diff modifies markdown docs (and the live tree matches the target), also run MCP `doc_drift` (or `ripwire <path> --doc-drift --legend=dict`) to catch broken anchors. Treat unstubbed foreign symbols under `.pyi` stub packages as partial-stub unchecked, not doc drift.
 
 Return:
-- Header counts, each changed symbol's name, file, and line, and the tests count.
+- Header counts, each changed symbol's name, file, and line, and the tests count (plus `--test-gate` untested count when run).
 - Co-change partners missing from the diff (**Shotgun Surgery** evidence).
 - Whether the diff adds or updates a test: `Yes` or `No`, and whether any generated files appear out of sync with source definitions in the diff.
-- Concrete **behavior or caller impacts** where an existing caller or user workflow behaves differently before vs. after this diff (including intentional changes, removed interfaces, and symbol/schema shadowing).
+- Concrete **behavior or caller impacts** where an existing caller or user workflow behaves differently before vs. after this diff (including intentional changes, removed interfaces, `--edit-check` contract changes, `--safe-delete` live callers, and symbol/schema shadowing).
+- **Door classification**: `two-way` (easy to revert) or `one-way (<reason>)` when the diff alters a public API, wire/ABI format, schema/migration, or deletes a referenced interface.
+- **Cleared checks**: risks checked via `--verify`, `--edit-check`, or `--safe-delete` and proven safe.
 
 ### Quality
 
 Read `ripwire-quality-bar` and follow "Measure the delta", including "What exits 2" and the drill-down table. The review reports those rows. It does not enter the fix loop, ack a finding, pin a baseline, or run `--expand`.
 
-- **Range mode**: run `ripwire <path> --quality-delta=<base>..<head> --legend=compact`. Both resolved ids are written out so it compares the two committed trees.
-- **Workspace mode**: run MCP `quality_delta` (or `ripwire <path> --quality-delta --legend=compact`), which compares the live working tree to `HEAD`.
+- **Range mode**: run `ripwire <path> --quality-delta=<base>..<head> --format=lines`. Both resolved ids are written out so it compares the two committed trees. Never pass bare `--quality-delta=<base>` (that compares `<base>` against `<base>~1`).
+- **Workspace mode**: run MCP `quality_delta` (or `ripwire <path> --quality-delta --format=lines`), which compares the live working tree to `HEAD`. When reviewing a multi-commit branch together with uncommitted edits, run `ripwire <path> --quality-delta=<base>.. --format=lines`.
 
-One command covers all twelve kinds. Do not split them into twelve runs.
+One command covers all sixteen kinds. Do not split them into separate runs.
 
-The twelve kinds are `complexity`, `verbosity`, `nesting`, `params`, `duplication`, `dead-code`, `api-surface`, `error-masking`, `short-horizon-churn`, `new-clone-of-reused-helper`, `placeholder`, and `defect-shape`.
+The sixteen kinds are `complexity`, `verbosity`, `nesting`, `params`, `duplication`, `dead-code`, `api-surface`, `error-masking`, `short-horizon-churn`, `new-clone-of-reused-helper`, `placeholder`, `defect-shape`, `tangle`, `coupling`, `super-linear`, and `perf-shape`.
+
+Also read and report these built-in `--quality-delta` outputs when present:
+- `<asserts>`: grades new and rewritten tests by strongest assertion; flag weak or tautological tests.
+- `<namesakes>`: lists new functions named after an existing symbol; pass to Reuse / Standards.
+- Dependency-change rows (additions, removals, downgrades, loosenings); pass to `## New Dependencies`.
+- Specific defect and placeholder facets: `defect="format-arity"`, `npos-wrap`, `unsigned-wrap`, `silent-cap`, `status-unread`, `facet="failure-default"`, and `facet="debug-leftover"`.
+
+Verify known false positives before reporting them as findings:
+- `.pyi` stub files describe external APIs; never report a `.pyi` `dead-code` row as a defect or suggest deleting a valid stub.
+- Python mixin overrides dispatched through `self.<method>()` on a sibling mixin may read as `dead-code`; verify the MRO before reporting.
+- `short-horizon-churn` on review-requested edits and shape-only test-assertion clones are judgement calls; do not demand reverting a review fix or reshaping unrelated test assertions into artificial loops.
 
 `complexity` is cognitive complexity. The field is `ccx`. Read the `ccx` delta with `loc` (and `humps`/`deep` when available: high `deep/loc` = tangled, low `deep/loc` = blocked-sequential). Report a rise that pushes a changed symbol above 15. About 25 is hard. A rise from 12 to 22 is the row to report. `cx` is cyclomatic complexity. Do not report `cx` as cognitive complexity.
 
@@ -148,9 +168,9 @@ Return every row, and name each kind that produced none. Tag rows for the parent
 
 List the functions the diff introduces. Do that from the diff, not by opening files.
 
-For each new function, read `ripwire-reuse-first` and follow "Retrieve by ROLE" plus "Before you write a function" step 1: MCP `for` (`task="<the job this function does>"`) or `ripwire <path> --for="<the job this function does>"`. A name you can already see is queried verbatim. Use MCP `batch` when several fit.
+For each new function, read `ripwire-reuse-first` and follow "Retrieve by ROLE" plus "Before you write a function" step 1: MCP `batch` of `for` queries (`task="<the job this function does>"`) or `ripwire <path> --for="<the job this function does>" --format=lines`. A name you can already see is queried verbatim.
 
-Then read `ripwire-fresh-eyes` and run only its duplicate-bodies step, `ripwire <path> --clones --legend=compact`. Return only groups that touch a file in the diff. The quality rows stay with the Quality sub-agent. This step is the similarity check for the new functions.
+Then read `ripwire-fresh-eyes` and run only its duplicate-bodies step, `ripwire <path> --clones --legend=dict`. Return only groups that touch a file in the diff. When a local framework or library checkout is available alongside the repo, also check cross-root reuse with `ripwire <path> <framework-path> --clones --legend=dict` (18-token exact floor) and `ripwire <framework-path> --graph-query='doc(kind(all,cls),"<keywords>")' --legend=dict`. The quality rows stay with the Quality sub-agent. This step is the similarity check for the new functions.
 
 A new function whose job an existing symbol already does is a candidate finding. Name both symbols (and verify via `find_symbol` / `fetch_body` that the existing helper truly shares the required semantics before reporting).
 
@@ -163,18 +183,23 @@ Done when every introduced function has a role-retrieval result, the clone pass 
 
 ### Security
 
-When a changed symbol parses, deserializes, execs, touches auth/crypto, or serves a network boundary, read `ripwire-security-scan` and follow its code-scanning trigger. One pass. The four commands in that section go out together in this sub-agent's first turn. Also check the diff hunks on that boundary for untrusted-input edge cases (malformed delimiters, NUL bytes, non-ASCII/UTF-8, empty input, integer overflow, unbounded allocations) and use MCP `slice` (`@FILE:LINE`, `flow=fwd`) if a taint path is unclear. Done when that pass has been run, or when no changed symbol is on such a path. Say "structural triage, not a taint proof".
+When a changed symbol parses, deserializes, execs, touches auth/crypto, or serves a network boundary, read `ripwire-security-scan` and follow its code-scanning trigger. One pass. The four commands in that section go out together in this sub-agent's first turn (use `--regex='PAT' --format=lines` for regexes rather than literal `--grep`, and pass `--grep-in=any` for string literals or tests). Also check the diff hunks on that boundary for untrusted-input edge cases (malformed delimiters, NUL bytes, non-ASCII/UTF-8, empty input, integer overflow, unbounded allocations) and use MCP `slice` (`@FILE:LINE`, `flow=fwd`) if a taint path is unclear.
+
+When the diff adds or edits any `SKILL.md` or `.mcp.json` file (and the live tree matches the target), also run `ripwire <path> --scan-skills=<dir>` (a `CRITICAL` row is a hard security finding). Done when those passes have been run, or when no changed symbol or file is on such a path. Say "structural triage, not a taint proof".
 
 ### Standards
 
 Read the standards files. Then, when the live working tree matches the review target (`workspace` mode, or `range` mode with `HEAD == head`), issue these together:
 
-- **Full built-in AST lint**: `ripwire <path> --lint --legend=compact`. Keep only hits whose file is in the diff. Route hits cleanly:
+- **Full built-in AST lint**: `ripwire <path> --lint --legend=dict`. Keep only hits whose file is in the diff. Route hits cleanly:
   - `naming-*` -> **Mysterious Name** (Standards)
   - `unsafe-c-fn`, `weak-crypto`, `empty-catch`, `unreachable-code`, `self-assign`, `suspicious-semicolon` -> candidate **Findings**
   - `cache-*` (`cache-heap-alloc-in-loop`, `cache-shared-ptr-by-value`, `cache-node-container`, etc.), `atom-*`, `c-style-cast`, `goto`, `inconsistent-return` -> **Standards** (or **Findings** if on a confirmed hot path / defect trigger)
-- **Structural metrics**: `ripwire <path> --map-diff --metrics --legend=compact --top-k=40`. Read `cbo`, `lcom4`, `loc`, `humps`, `deep`, and fan-out on symbols in the diff. High `cbo` against the other rows is possible **Feature Envy**. `lcom4>1` on a changed class is possible **Divergent Change**. A changed symbol with tiny `loc` and fan-out 1 is a possible **Middle Man**.
-- **Interface contract**: one MCP `lego` / `ripwire <path> --lego=<Type> --legend=compact` when the diff adds or changes an implementor. A hit is an implementor missing most of the contract (**Refused Bequest**). No such implementor means not applicable.
+- **Structural metrics**:
+  - In **workspace mode**: `ripwire <path> --map-diff --metrics --legend=dict --top-k=40`.
+  - In **range mode** (`HEAD == head` on a clean tree, where `--map-diff` returns empty): `ripwire <path> --metrics --legend=dict --top-k=40` plus `ripwire <path> --graph-query='and(ccx(all,15),file(all,"<changed-path-re>"))' --legend=dict` for changed areas.
+  Read `cbo`, `lcom4`, `loc`, `ccx`, `humps`, `deep`, and fan-out on symbols in the diff. High `cbo` against the other rows is possible **Feature Envy**. `lcom4>1` on a changed class is possible **Divergent Change**. A changed symbol with tiny `loc` and fan-out 1 is a possible **Middle Man**.
+- **Interface contract**: one MCP `lego` / `ripwire <path> --lego=<Type> --legend=dict` when the diff adds or changes an implementor. A hit is an implementor missing most of the contract (**Refused Bequest**). No such implementor means not applicable.
 
 When `HEAD` is not the head id, those CLI tree commands describe the wrong tree. Return that sentence and skip them (still check standards files and diff hunks below).
 
@@ -225,11 +250,11 @@ All smells are wired with an explicit owner and concrete evidence:
 
 ## Findings
 
-A finding is a bug, a security issue, a significant performance problem, or a concrete spec-parity defect this diff introduces. Write it only when the diff and the evidence above support a concrete trigger. Verify uncertain candidates against direct callees/types before reporting, and discard likely false positives silently. A clear bug or security issue stays even when the trigger is narrow. A lower-severity concern, including a performance problem, needs the same concrete trigger. A deliberate design choice is a finding only when it is a defect; otherwise report it under **Behavior Impact** if it materially affects callers. A smell by itself is not a finding.
+A finding is a bug, a security issue, a significant performance problem, or a concrete spec-parity defect this diff introduces. Write it only when the diff and the evidence above support a concrete trigger. Verify uncertain candidates against direct callees/types before reporting, and discard likely false positives silently. Once a concrete defect site is confirmed (and the live tree matches the target), run `ripwire <path> --for="<short defect description>" --given=FILE:SYM --format=lines` to check whether sibling functions in the diff carry the same bug. A clear bug or security issue stays even when the trigger is narrow. A lower-severity concern, including a performance problem, needs the same concrete trigger. A deliberate design choice is a finding only when it is a defect; otherwise report it under **Behavior Impact** if it materially affects callers. A smell by itself is not a finding.
 
-Each finding's file and lines are lines this diff changes. Each finding names the file, the line range, the severity (`critical`, `high`, `medium`, `low`), the category (`bug`, `security`, `performance`, `maintainability`, `test`, `style`), the header, and the trigger, followed by two collapsed blocks: `Evidence` and `Fix suggestion` (a minimal code fix or a copy-pasteable prompt specifying the file, lines, target behavior, and test to add). Keep the **top three highest-impact findings** open in `## Findings`; place any additional concrete Medium/Low findings inside a collapsed `<details><summary>Additional findings (N)</summary>` block so real issues are never silently dropped. When impact is high and evidence is thin, write the finding and say what is still uncertain.
+Each finding's file and lines are lines this diff changes. Each finding names the file, the line range, the severity (`critical`, `high`, `medium`, `low`), the category (`bug`, `security`, `performance`, `maintainability`, `test`, `style`), the header, the **proof level** (`asserted`, `file:line`, `ripwire-verified`, or `test-ran`), and the trigger, followed by two collapsed blocks: `Evidence` and `Fix suggestion` (a minimal code fix or a copy-pasteable prompt specifying the file, lines, target behavior, and test to add). Keep the **top three highest-impact findings** open in `## Findings`; place any additional concrete Medium/Low findings inside a collapsed `<details><summary>Additional findings (N)</summary>` block so real issues are never silently dropped. When impact is high and evidence is thin, write the finding and say what is still uncertain.
 
-A quality row is evidence for a finding when it names a symbol this diff changes. A `gating` row, a `sev="error"` lint row, and any `defect-shape` row whose `defect` is `format-arity`, is a finding. A new-symbol row is a finding when its kind is `duplication`, `new-clone-of-reused-helper`, `error-masking`, `placeholder`, or `defect-shape`. A `sev="minor"` numeric delta on `complexity`, `verbosity`, `nesting`, or `params` stays out unless the diff shows a concrete trigger. `complexity` is cognitive complexity (`ccx`). File that row under Standards as Cognitive Complexity. The drill-down table names the kind. The reply does not apply its Fix column verbatim—write a concrete, repo-grounded `Fix suggestion` instead.
+A quality row is evidence for a finding when it names a symbol this diff changes. A `gating` row, a `sev="error"` lint row, a `CRITICAL` `--scan-skills` row, and any `defect-shape` row whose `defect` is `format-arity`, `npos-wrap`, `unsigned-wrap`, `silent-cap`, or `status-unread`, is a finding. A new-symbol row is a finding when its kind is `duplication`, `new-clone-of-reused-helper`, `error-masking`, `placeholder` (including `debug-leftover`), or `defect-shape`. A `sev="minor"` numeric delta on `complexity`, `verbosity`, `nesting`, or `params` stays out unless the diff shows a concrete trigger. `complexity` is cognitive complexity (`ccx`). File that row under Standards as Cognitive Complexity. The drill-down table names the kind. The reply does not apply its Fix column verbatim—write a concrete, repo-grounded `Fix suggestion` instead.
 
 `A==B` is an empty quality report.
 
@@ -261,7 +286,7 @@ Aggregate after the sub-agents return:
 # Review
 
 Target: `<path>` (`<base>`..`<head>`, or `workspace` vs `<HEAD>`)  
-**Status:** Effort: <1-5>/5 · Tests: <Yes or No> · Security: <No, or one short header> · Coverage: <reviewed>/<total> (<pct>%)< · New deps: <N> when N > 0>
+**Status:** Effort: <1-5>/5 · Door: <two-way | one-way (reason)> · Tests: <Yes or No> · Security: <No, or one short header> · Coverage: <reviewed>/<total> (<pct>%)< · New deps: <N> when N > 0>
 
 ## Summary
 
@@ -280,6 +305,7 @@ Target: `<path>` (`<base>`..`<head>`, or `workspace` vs `<HEAD>`)
 - File: `<path>`
 - Lines: <start>-<end>
 - Category: `<category>`
+- Proof: `<asserted | file:line | ripwire-verified | test-ran>`
 - Trigger: <the input or state that causes the failure>
 
 <details>
@@ -336,9 +362,9 @@ Target: `<path>` (`<base>`..`<head>`, or `workspace` vs `<HEAD>`)
 <one-sentence takeaway, plus only concrete rule breaks, high-signal smells, or Spaghetti/Ravioli clusters>
 
 <details>
-<summary>Evidence: quoted ripwire rows, Shotgun Surgery, file coverage, and clean checks</summary>
+<summary>Evidence: quoted ripwire rows, Shotgun Surgery, cleared checks, file coverage, and clean checks</summary>
 
-<quoted Shotgun Surgery block, tagged quality/lint rows, file coverage table with any skipped-file reasons, and smells with no hits or not applicable>
+<quoted Shotgun Surgery block, tagged quality/lint rows, cleared checks from Evidence, file coverage table with any skipped-file reasons, and smells with no hits or not applicable>
 
 </details>
 

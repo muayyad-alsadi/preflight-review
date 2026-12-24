@@ -1,0 +1,109 @@
+---
+name: preflight-deep-audit
+description: >-
+  Deep full-codebase audit using the ripwire code graph. Runs the full
+  preflight-audit first, then adds deep architecture and deepening-opportunity
+  analysis (shallow modules, hypothetical seams, module locality, arch rules),
+  field affinity, comment coherence, naming consistency, ABI/layout, feature
+  flags, stray branches, tool health (--doctor), cross-root framework reuse,
+  and optional visual architecture diagrams. Use when the user wants a thorough
+  codebase audit in one run without running preflight-audit separately.
+metadata:
+  author: Muayyad Alsadi
+---
+
+# Deep codebase audit
+
+This skill runs the full `preflight-audit` and adds the token-heavier deep architecture, hygiene, and history passes in one unified report. The user runs only `preflight-deep-audit`, never both skills in sequence.
+
+## Step 1: Run `preflight-audit`
+
+Read `../preflight-audit/SKILL.md` and run every step in it: Inputs, Stamp, Context (Scope + `--skipped`, Spec, Standards), Ripwire setup (if needed), and all Parallel audit sub-agents (Evidence, Quality, Reuse, Security, Standards, Spec). Do not skip any check from `preflight-audit`.
+
+For large codebases (over 500 indexed files), use MCP `explore(partition=N)` or `ripwire <path> --pack-task="<audit area>" --partition=N` to carve non-overlapping community slices for parallel sub-agents so they do not re-read the same files.
+
+Done when all `preflight-audit` sub-agents have returned.
+
+## Step 2: Run deep passes in parallel
+
+Launch the three deep sub-agents below together, in one turn, in the foreground. Pass each sub-agent the repository path, stamp, Scope header, module list, exclusions, and any architecture rules file found in the tree. Every ripwire command takes the same `--exclude` list. Tell every sub-agent: do not browse whole source files; keep CLI output compact (`--format=lines` for row verbs, `--legend=dict` for XML-only verbs, no `--legend=` on non-XML verbs); return under 450 words.
+
+### Deep Architecture and Deepening Opportunities
+
+Evaluate module depth (a lot of behaviour behind a small interface at a clean seam), locality, and layer boundaries.
+
+Run these together:
+- **Layer rules** (when the repo has an architecture rules file such as `arch.txt`, `.ripwire_arch`, or `docs/arch-rules.txt`):
+  - `ripwire <path> --arch=<rules-file> --legend=dict`
+- **Field affinity**:
+  - `ripwire <path> --field-affinity --legend=dict` (finds structs/classes whose methods touch disjoint field subsets — candidates to split or deepen).
+- **Optional visual map** (only when the user asks for a visual diagram):
+  - `ripwire <path> --mermaid` (no `--legend=` flag).
+
+Combine these with Step 1's `--communities`, `--deps`, `--seams`, `--metrics`, `--lego`, `--cochange-groups`, and `ccx(...)` / `callers(ccx(...),3)` outputs to produce up to **5 ranked Deepening Opportunities**:
+- **Shallow pass-throughs (deletion test)**: symbols or wrappers with tiny `loc`, low `ccx`, and `fan-out=1` where deleting the layer removes indirection without concentrating complexity.
+- **Hypothetical seams (one adapter)**: interfaces from `--lego` with only 1 implementor and no external contract need.
+- **Split locality**: concepts scattered across multiple files that co-change (`--cochange-groups`) or leak across seams (`--seams` / `--communities`).
+- **High-leverage refactor targets**: high `ccx` + high churn + small `callers(ccx(...),3)` closure (safe quick wins) vs wide caller closure (needs staged rollout).
+
+For each deepening opportunity, report: files/modules, problem (friction), concrete deepening change, expected leverage/locality/test benefit, and strength (`Strong`, `Worth exploring`, or `Speculative`).
+
+Done when deepening opportunities and any `--arch` violations are ranked.
+
+### Deep Hygiene, ABI, Flags, and History
+
+Check repo-wide drift, native/FFI surfaces, dark gates, stranded branches, and index health.
+
+Run these together:
+- `ripwire <path> --comment-coherence --legend=dict` (stale or contradictory doc comments, reading past Rust `#[derive]` and TS/JS/Dart `@Decorator`).
+- `ripwire <path> --naming-consistency --legend=dict` (corpus-calibrated naming drift per language and symbol kind).
+- `ripwire <path> --flags --legend=dict` (feature flags, env reads, and dark gates).
+- `ripwire <path> --stray-content --legend=dict` (unmerged work stranded on stale branches; skip if no git history).
+- `ripwire <path> --doctor --legend=dict` (cache, grammar, and binary health — report any warnings that could affect audit completeness).
+- **ABI & struct layout** (when the codebase has C, C++, Rust, or Go FFI/wire structs):
+  - `ripwire <path> --abi --legend=dict`
+  - `ripwire <path> --layout=<STRUCT> --legend=dict` on top FFI/wire structs (capped at 5).
+
+Return:
+- Top comment-coherence and naming-consistency findings (grouped by module).
+- Dark flags or unguarded env reads.
+- Stranded branch content summary.
+- Any ABI/layout risks and `--doctor` health warnings.
+
+Done when all hygiene, flag, history, ABI, and doctor checks have returned.
+
+### Deep Cross-Root Framework Reuse
+
+Check whether the codebase duplicates helpers or UI components from an installed framework or library without triggering package downloads or builds.
+
+1. Identify any local framework or library source root already on disk (for example, a workspace sibling crate, vendored library, or an already-extracted Cargo registry crate resolved offline from `Cargo.lock` and `${CARGO_HOME:-$HOME/.cargo}/registry/src`). Never trigger downloads or builds.
+2. When a local framework root `<framework-path>` exists, run:
+   - `ripwire <framework-path> --graph-query='doc(kind(all,cls),"<keywords>")' --legend=dict --limit=20` (note: Rust structs use `cls`)
+   - Cross-root exact/near-miss clone check (18-token exact floor):
+     ```bash
+     ripwire <path> <framework-path> --clones --ignore-tests --page-bytes=0 --legend=dict 2>/dev/null \
+       | python3 -c 'import sys, xml.etree.ElementTree as ET
+     root = ET.fromstring(sys.stdin.read())
+     for g in root.findall("group"):
+         if len({f.attrib["p"].split("/",1)[0] for f in g.findall("f")}) > 1:
+             print(ET.tostring(g, encoding="unicode"))'
+     ```
+3. Verify candidate matches with `find_symbol` / `fetch_body` (or `--expand=SYM --format=lines`) before reporting.
+
+When no local framework root is present, return `no cross-root framework check applicable` and stop.
+
+Done when cross-root framework reuse has been checked or marked not applicable.
+
+## Step 3: Aggregate and write one reply
+
+Follow the `preflight-audit` Findings, Reply, and ASD-STE100 / unslop rules in `../../AGENTS.md`. Produce **one** unified `# Deep Audit` markdown document using the `preflight-audit` template, with these additions:
+
+1. Add a `## Deepening Opportunities` section after `## Findings`:
+   - List the top ranked opportunities (`Strong` / `Worth exploring` / `Speculative`) with files, friction, deepening move, and blast-radius sizing (`quick win` vs `staged`).
+   - State the single **Top recommendation** to tackle first and why.
+   - Include the `--mermaid` diagram only when the user requested visuals.
+2. Merge any concrete ABI/layout or dark-flag bugs into `## Findings`.
+3. Merge `--arch` violations, field-affinity, comment-coherence, naming-consistency, and cross-root framework reuse hits into `## Standards`.
+4. Add `--stray-content`, `--flags` summary, and `--doctor` health notes inside the `<details><summary>Scope & exclusions</summary>` block (rename summary to `Scope, exclusions, stray branches & tool health`).
+
+Done when the unified reply covers every `preflight-audit` requirement plus `## Deepening Opportunities`, deep hygiene/history checks, cross-root reuse, and `--doctor` health. When the user gives an output path, write that markdown there and report the file length in bytes.

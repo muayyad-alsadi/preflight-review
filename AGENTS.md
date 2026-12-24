@@ -3,6 +3,9 @@
 Write in ASD-STE100 Simplified Technical English. Use short sentences.
 Write for readers who use English as a second language.
 Write clearly, as one human talking to another human.
+Cut AI filler: no trailing `-ing` clauses that add no fact, no vague
+attributions, no abstract metaphor nouns, and at most one hedge (`may`).
+Name the mechanism, the `file:line`, or the tool number.
 
 ## This repository
 
@@ -11,22 +14,27 @@ The review uses the ripwire code graph.
 
 | Skill | Path | Subject |
 | --- | --- | --- |
-| `preflight-diff` | `skills/preflight-diff/SKILL.md` | Diff of two commits |
-| `preflight-audit` | `skills/preflight-audit/SKILL.md` | Full source tree |
+| `preflight-diff` | `skills/preflight-diff/SKILL.md` | Fast diff review (two commits or working tree) |
+| `preflight-audit` | `skills/preflight-audit/SKILL.md` | Fast full-tree audit |
+| `preflight-deep-diff` | `skills/preflight-deep-diff/SKILL.md` | Full `preflight-diff` plus deep ABI, DMM, safety proof, semantics, and cross-root reuse |
+| `preflight-deep-audit` | `skills/preflight-deep-audit/SKILL.md` | Full `preflight-audit` plus deepening opportunities, arch rules, hygiene, history, and cross-root reuse |
 
 Install with `npx skills add owner/repo`.
 
 Read the skill that matches the request. Follow that skill.
 A diff review and a full audit are different tasks. Do not mix them.
+A deep skill runs its base skill first and merges both passes into one
+reply. The user runs only the deep skill, never both skills in sequence.
 
 ## Choose the skill
 
 Use `preflight-diff` when the user gives two commits, two object ids,
-or a diff to review. Require a repository path and two full object ids.
-Each id is 40 or 64 hex digits.
+or a diff to review (or working-tree changes against `HEAD`).
+Use `preflight-deep-diff` when the user asks for a deep diff review.
 
 Use `preflight-audit` when the user asks for a full audit of the tree.
-Require a repository path. A full audit has no base id and no head id.
+Use `preflight-deep-audit` when the user asks for a deep audit or
+architecture deepening review. A full audit has no base id and no head id.
 
 When the request names the wrong skill, switch to the skill that matches
 the subject. Say which skill you use.
@@ -85,8 +93,8 @@ trigger.
 
 ## When you change these skills
 
-The skill `name` matches the directory name: `preflight-diff` or
-`preflight-audit`.
+The skill `name` matches the directory name: `preflight-diff`,
+`preflight-audit`, `preflight-deep-diff`, or `preflight-deep-audit`.
 
 Put a step in the skill that owns that step. Put a rule that applies
 to both skills in this file.
