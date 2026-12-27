@@ -84,3 +84,10 @@ for the report.
 These skills run on top of the [ripwire](https://github.com/redhat-et/ripwire) code graph engine.
 
 Instead of burning context tokens walking files and grepping by hand, the deterministic `ripwire` CLI does the heavy lifting locally: indexing symbols, computing call graphs, blast radius, cognitive complexity deltas, clone groups, dependency cycles, and Mermaid module graphs in milliseconds. The coding agent reads only the compact ranked rows and exact symbol ranges it needs to reason about defects, standards, specs, and architecture.
+
+## Credits
+
+These skills draw inspiration from:
+
+- [Matt Pocock's engineering skills](https://github.com/mattpocock/skills) (`code-review`, `codebase-design`, and `improve-codebase-architecture`)
+- [Jad Madi's skills](https://github.com/jadmadi/skills) (`codebase-artifact`)
