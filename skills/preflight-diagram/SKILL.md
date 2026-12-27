@@ -35,7 +35,11 @@ Require a repository path (defaults to cwd when unambiguous). Accept an optional
 
 Always pass `--no-pager` to git commands. Record the stamp with `git --no-pager -C <path> rev-parse HEAD` (note `+dirty` if the working tree differs, or `no git history` when not in git).
 
-Choose `--exclude` values for vendored trees, build output, and vendored docs (`vendor`, `third_party`, `node_modules`, `target`, `build`, `dist`) so dependencies do not crowd the graph. Name every exclusion in both outputs.
+Choose exclusions so vendored trees, build output, tests, and non-code markdown/planning trees do not crowd the architecture diagrams:
+- Pass **one `--exclude=<dir>/` flag per directory** (do **not** comma-join them: `--exclude=a,b` matches a literal comma and excludes nothing).
+- Always exclude vendored/build dirs (`--exclude=vendor/ --exclude=third_party/ --exclude=node_modules/ --exclude=target/ --exclude=build/ --exclude=dist/`) plus non-code docs, planning, and template dirs present in the repo (`--exclude=docs/ --exclude=goals/ --exclude=specs/ --exclude=.scratch/ --exclude=templates/ --exclude=examples/`).
+- Pass `--ignore-tests` on the production architecture diagrams (`--mermaid`, `--zoom --mermaid`, `--deps`, `--hotspots`, `--metrics`, `--graph-query`, `--field-affinity`), while keeping tests enabled on `--seams` (which needs test files to measure untested seams) and `--report`.
+- Name every exclusion (and `--ignore-tests`) in both outputs.
 
 Done when the path, mode, output directory, stamp, and exclusions are resolved.
 
@@ -47,22 +51,22 @@ Done when ripwire is available.
 
 ## Graph Scan
 
-Run these commands together in one batch (all using the same `--exclude` list):
+Run these commands together in one batch (passing one `--exclude=<dir>/` flag per excluded directory; add `--ignore-tests` to the production graph commands so tests and markdown/planning trees like `goals/` or `docs/` do not dominate the diagrams):
 
 - `ripwire <path> --report --exclude=...` (files, symbols, edges, languages, module list)
-- `ripwire <path> --mermaid --exclude=...` (module/directory dependency graph with inter-module call counts; no `--legend=` flag)
-- `ripwire <path> --zoom --mermaid --exclude=...` (nested Louvain community hierarchy; no `--legend=` flag)
-- `ripwire <path> --deps --legend=dict --exclude=...` (dependency cycles, `ccd`/`acd`/`nccd`, shape)
-- `ripwire <path> --seams --legend=dict --exclude=...` (bridges and untested seams)
-- `ripwire <path> --hotspots --legend=dict --limit=15 --exclude=...` (top churn × cognitive complexity hotspots)
+- `ripwire <path> --mermaid --ignore-tests --exclude=...` (production module/directory dependency graph with inter-module call counts; no `--legend=` flag)
+- `ripwire <path> --zoom --mermaid --ignore-tests --exclude=...` (production nested Louvain community hierarchy; no `--legend=` flag)
+- `ripwire <path> --deps --ignore-tests --legend=dict --exclude=...` (production dependency cycles, `ccd`/`acd`/`nccd`, shape)
+- `ripwire <path> --seams --legend=dict --exclude=...` (bridges and untested seams — keep tests included here)
+- `ripwire <path> --hotspots --ignore-tests --legend=dict --limit=15 --exclude=...` (top production churn × cognitive complexity hotspots)
 - `ripwire <path> --skipped --legend=dict --exclude=...` (files dropped by size ceiling or unindexed)
 
-When mode is `full` or `diagnostic`, also run these in the same batch:
-- `ripwire <path> --graph-query='ccx(kind(all,fn),15)' --legend=dict --top-k=40 --exclude=...` (functions over cognitive complexity 15)
-- `ripwire <path> --graph-query='callers(ccx(kind(all,fn),15),3)' --legend=dict --top-k=40 --exclude=...` (blast radius of refactoring hotspots: small closure = quick win, wide closure = staged rollout)
-- `ripwire <path> --metrics --legend=dict --top-k=40 --exclude=...` (shallow pass-through candidates: tiny `loc`, low `ccx`, fan-out 1; plus `cbo` and `lcom4`)
-- `ripwire <path> --field-affinity --legend=dict --exclude=...` (structs/classes with disjoint field subsets — split or deepen candidates)
-- `ripwire <path> --graph-query='kind(all,iface)' --legend=dict --top-k=20 --exclude=...` then `--lego=<Type> --legend=dict` on interfaces with implementors (1 implementor = hypothetical seam)
+When mode is `full` or `diagnostic`, also run these in the same batch (with `--ignore-tests` and the same `--exclude` flags):
+- `ripwire <path> --graph-query='ccx(kind(all,fn),15)' --ignore-tests --legend=dict --top-k=40 --exclude=...` (production functions over cognitive complexity 15)
+- `ripwire <path> --graph-query='callers(ccx(kind(all,fn),15),3)' --ignore-tests --legend=dict --top-k=40 --exclude=...` (blast radius of refactoring hotspots: small closure = quick win, wide closure = staged rollout)
+- `ripwire <path> --metrics --ignore-tests --legend=dict --top-k=40 --exclude=...` (shallow pass-through candidates: tiny `loc`, low `ccx`, fan-out 1; plus `cbo` and `lcom4`)
+- `ripwire <path> --field-affinity --ignore-tests --legend=dict --exclude=...` (structs/classes with disjoint field subsets — split or deepen candidates)
+- `ripwire <path> --graph-query='kind(all,iface)' --ignore-tests --legend=dict --top-k=20 --exclude=...` then `--lego=<Type> --legend=dict` on interfaces with implementors (1 implementor = hypothetical seam)
 
 When mode is `full` or `as-is`, also identify the project archetype (web app, service, CLI, library, desktop app, or monorepo), entry points, and 3–6 key symbols:
 - Read only top-level manifests (`Cargo.toml`, `package.json`, `pyproject.toml`, `go.mod`, etc.) for project identity and tech stack. Never read `.env` or credential files.
