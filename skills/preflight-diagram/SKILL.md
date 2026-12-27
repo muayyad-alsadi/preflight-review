@@ -35,13 +35,27 @@ Require a repository path (defaults to cwd when unambiguous). Accept an optional
 
 Always pass `--no-pager` to git commands. Record the stamp with `git --no-pager -C <path> rev-parse HEAD` (note `+dirty` if the working tree differs, or `no git history` when not in git).
 
-Choose exclusions so vendored trees, build output, tests, and non-code markdown/planning trees do not crowd the architecture diagrams:
-- Pass **one `--exclude=<dir>/` flag per directory** (do **not** comma-join them: `--exclude=a,b` matches a literal comma and excludes nothing).
-- Always exclude vendored/build dirs (`--exclude=vendor/ --exclude=third_party/ --exclude=node_modules/ --exclude=target/ --exclude=build/ --exclude=dist/`) plus non-code docs, planning, and template dirs present in the repo (`--exclude=docs/ --exclude=goals/ --exclude=specs/ --exclude=.scratch/ --exclude=templates/ --exclude=examples/`).
-- Pass `--ignore-tests` on the production architecture diagrams (`--mermaid`, `--zoom --mermaid`, `--deps`, `--hotspots`, `--metrics`, `--graph-query`, `--field-affinity`), while keeping tests enabled on `--seams` (which needs test files to measure untested seams) and `--report`.
-- Name every exclusion (and `--ignore-tests`) in both outputs.
+Discover exclusions in two steps before running the graph scan, so vendored trees, build output, tests, and any non-code markdown/planning directories (regardless of how the repo names them — e.g., `docs/`, `goals/`, `plans/`, `rfcs/`, `ui-design/`, `skills/`) do not crowd the architecture diagrams:
 
-Done when the path, mode, output directory, stamp, and exclusions are resolved.
+1. **Step A — Identify non-code and non-production directories**: run one fast inventory of tracked directories (no file reads):
+   ```bash
+   git --no-pager -C <path> ls-files | python3 -c '
+   import sys, os
+   from collections import defaultdict
+   code = {".py",".pyi",".rs",".go",".ts",".tsx",".js",".jsx",".c",".cc",".cpp",".cxx",".h",".hpp",".java",".kt",".kts",".rb",".php",".cs",".swift",".zig",".scala",".ex",".exs",".lua",".dart",".sh",".bash"}
+   dirs = defaultdict(lambda: [0, 0])
+   for p in (l.strip() for l in sys.stdin if "/" in l):
+       d = p.split("/", 1)[0]
+       dirs[d][0 if os.path.splitext(p)[1].lower() in code else 1] += 1
+   for d, (c, nc) in sorted(dirs.items()):
+       print(f"{d}/  code={c}  other={nc}" + ("  [NON-CODE]" if c == 0 else ""))
+   '
+   ```
+   (When not in git, inspect `ripwire <path> --report` to spot doc-only and vendored directories.)
+   Add every `[NON-CODE]` directory to the exclusion list, along with any vendored, build, template, or example directories present (`vendor/`, `third_party/`, `node_modules/`, `target/`, `build/`, `dist/`, `templates/`, `examples/`, `fixtures/`). Also honor any directory the user asks to include or exclude.
+2. **Step B — Pass one repeatable `--exclude=<dir>/` flag per directory** (do **not** comma-join them: `--exclude=a,b` matches a literal comma and excludes nothing). Pass `--ignore-tests` on the production architecture commands (`--mermaid`, `--zoom --mermaid`, `--deps`, `--hotspots`, `--metrics`, `--graph-query`, `--field-affinity`), while keeping tests enabled on `--seams` (which needs test files to measure untested seams) and `--report`. Name every exclusion (and `--ignore-tests`) in both outputs.
+
+Done when the path, mode, output directory, stamp, and discovered exclusions are resolved.
 
 ## Ripwire setup
 
