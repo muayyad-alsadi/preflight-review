@@ -1,13 +1,13 @@
 ---
 name: preflight-deep-audit
 description: >-
-  Deep full-codebase audit using the ripwire code graph. Runs the full
+  Deep full-codebase audit and architecture review. Runs the full
   preflight-audit first, then adds deep architecture and deepening-opportunity
-  analysis (shallow modules, hypothetical seams, module locality, arch rules),
+  analysis (shallow modules, hypothetical seams, module locality, layer rules),
   field affinity, comment coherence, naming consistency, ABI/layout, feature
-  flags, stray branches, tool health (--doctor), cross-root framework reuse,
-  and optional visual architecture diagrams. Use when the user wants a thorough
-  codebase audit in one run without running preflight-audit separately.
+  flags, stray branches, index health, cross-root framework reuse, and optional
+  visual architecture diagrams. Use when the user wants a thorough codebase
+  audit in one run without running preflight-audit separately.
 metadata:
   author: Muayyad Alsadi
 ---

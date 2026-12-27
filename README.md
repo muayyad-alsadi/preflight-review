@@ -28,6 +28,7 @@ Open the agent chat. Type `/` and choose the skill name.
 | `preflight-audit` | You want a fast audit of the whole source tree. |
 | `preflight-deep-diff` | You want a deep diff review (runs `preflight-diff` plus ABI/layout, DMM, safety proof, field affinity, comment coherence, naming consistency, and cross-root framework reuse in one run). |
 | `preflight-deep-audit` | You want a deep codebase audit (runs `preflight-audit` plus deepening opportunities, arch rules, field affinity, comment coherence, naming consistency, flags, stray branches, tool health, and cross-root framework reuse in one run). |
+| `preflight-diagram` | You want synchronized `diagram.md` (Mermaid) and `diagram.html` diagrams covering as-is architecture and diagnostic/refactoring opportunities (supports full, as-is-only, or refactoring-only runs). |
 
 Run only one skill per task. A deep skill already runs its base skill and returns one merged report.
 
@@ -77,3 +78,9 @@ This skill does not take two commits. For a diff, use `preflight-diff`.
 
 You can add ticket text or a spec path. You can also give a file path
 for the report.
+
+## How does it work?
+
+These skills run on top of the [ripwire](https://github.com/redhat-et/ripwire) code graph engine.
+
+Instead of burning context tokens walking files and grepping by hand, the deterministic `ripwire` CLI does the heavy lifting locally: indexing symbols, computing call graphs, blast radius, cognitive complexity deltas, clone groups, dependency cycles, and Mermaid module graphs in milliseconds. The coding agent reads only the compact ranked rows and exact symbol ranges it needs to reason about defects, standards, specs, and architecture.

@@ -18,6 +18,7 @@ The review uses the ripwire code graph.
 | `preflight-audit` | `skills/preflight-audit/SKILL.md` | Fast full-tree audit |
 | `preflight-deep-diff` | `skills/preflight-deep-diff/SKILL.md` | Full `preflight-diff` plus deep ABI, DMM, safety proof, semantics, and cross-root reuse |
 | `preflight-deep-audit` | `skills/preflight-deep-audit/SKILL.md` | Full `preflight-audit` plus deepening opportunities, arch rules, hygiene, history, and cross-root reuse |
+| `preflight-diagram` | `skills/preflight-diagram/SKILL.md` | Generate synchronized `diagram.md` (Mermaid) and `diagram.html` architecture diagrams from ripwire |
 
 Install with `npx skills add owner/repo`.
 
@@ -35,6 +36,9 @@ Use `preflight-deep-diff` when the user asks for a deep diff review.
 Use `preflight-audit` when the user asks for a full audit of the tree.
 Use `preflight-deep-audit` when the user asks for a deep audit or
 architecture deepening review. A full audit has no base id and no head id.
+
+Use `preflight-diagram` when the user asks to diagram or visualize a
+codebase as `diagram.md` and `diagram.html`.
 
 When the request names the wrong skill, switch to the skill that matches
 the subject. Say which skill you use.
@@ -94,7 +98,8 @@ trigger.
 ## When you change these skills
 
 The skill `name` matches the directory name: `preflight-diff`,
-`preflight-audit`, `preflight-deep-diff`, or `preflight-deep-audit`.
+`preflight-audit`, `preflight-deep-diff`, `preflight-deep-audit`, or
+`preflight-diagram`.
 
 Put a step in the skill that owns that step. Put a rule that applies
 to both skills in this file.

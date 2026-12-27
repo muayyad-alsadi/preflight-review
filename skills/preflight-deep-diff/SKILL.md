@@ -3,11 +3,11 @@ name: preflight-deep-diff
 description: >-
   Deep review of a local git diff—either between two git object ids or
   uncommitted workspace changes against HEAD. Runs the full preflight-diff
-  review first, then adds deep ripwire passes: ABI and struct layout, feature
-  flags, Delta Maintainability Model (DMM), field affinity, comment coherence,
-  naming consistency, cross-root framework duplicate checks, sibling-bug
-  sweeps, and safety-fact proof. Use when the user wants a thorough diff review
-  in one run without running preflight-diff separately.
+  review first, then adds deep structural and safety passes: ABI and struct
+  layout, feature flags, Delta Maintainability Model (DMM), field affinity,
+  comment coherence, naming consistency, cross-root framework duplicate checks,
+  sibling-bug sweeps, and safety-fact proof. Use when the user wants a thorough
+  diff review in one run without running preflight-diff separately.
 metadata:
   author: Muayyad Alsadi
 ---
