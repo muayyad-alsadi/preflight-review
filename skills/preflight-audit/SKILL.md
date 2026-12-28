@@ -65,7 +65,7 @@ Done when the spec or feedback text is in hand, or when the search finished with
 
 ### Standards
 
-List every file that documents how code in this tree should be written. Find names with `git --no-pager -C <path> ls-files` (or `find` when there is no git). `AGENTS.md`, `CLAUDE.md`, `CODING_STANDARDS.md`, and `CONTRIBUTING.md` are on the list when they exist. The Standards sub-agent reads those files. The parent does not.
+List every file that documents how code in this tree should be written. Find names with `git --no-pager -C <path> ls-files` (or `find` when there is no git). `AGENTS.md`, `CLAUDE.md`, `CODING_STANDARDS.md`, `CONTRIBUTING.md`, `GLOSSARY.md`, `GLOSSARY-MAP.md`, and relevant `docs/adr/*.md` files are on the list when they exist. The Standards sub-agent reads those files (checking for domain-term drift against `GLOSSARY.md` and ADR contradictions via `--recall`). The parent does not.
 
 The smells under `Type of Code smells` section and the cross-language hygiene checklist are always in force on top of those files. A documented repo standard wins where it endorses something a smell would flag. Each smell is a judgement call. Skip a smell that tooling already enforces: a `sev="error"` lint row, or a reachable correctness row (`unreachable-code`, `self-assign`, `suspicious-semicolon`), goes to Findings, not to a second writeup under Standards.
 
@@ -88,7 +88,7 @@ Read `ripwire-fresh-eyes` and follow its maintenance-hotspots pass and its hidde
 
 Run these together:
 - `ripwire <path> --hotspots --legend=dict --limit=20`
-- `ripwire <path> --cochange --cochange-groups --legend=dict`
+- `ripwire <path> --cochange --cochange-groups --cochange-recur=2 --legend=dict`
 - `ripwire <path> --seams --legend=dict`
 - `ripwire <path> --deps --legend=dict`
 - `ripwire <path> --communities --legend=dict`
@@ -177,6 +177,7 @@ Read the standards files. Then issue these together:
   - `naming-*` -> **Mysterious Name** (Standards; name the rule and the files with the highest counts)
   - `unsafe-c-fn`, `weak-crypto`, `empty-catch`, `unreachable-code`, `self-assign`, `suspicious-semicolon` -> candidate **Findings**
   - `cache-*` (`cache-heap-alloc-in-loop`, `cache-shared-ptr-by-value`, `cache-node-container`, etc.), `atom-*`, `c-style-cast`, `goto`, `inconsistent-return` -> **Standards** (or **Findings** if on a confirmed hot path / defect trigger)
+- **Suppression-comment sweep**: `ripwire <path> --grep-in=any --regex='(eslint-disable|@ts-ignore|@ts-expect-error|nolint|# noqa|#\[allow\()' --format=lines --limit=40`. Route suppressions that silence correctness or safety rules to candidate **Findings**, and style or workaround suppressions without a verified external constraint to **Standards**.
 - **Structural metrics**: `ripwire <path> --metrics --legend=dict --top-k=40`. Read `cbo`, `lcom4`, `loc`, `ccx`, `dens`, `humps`, `deep`, and fan-out on the ranked head. High `cbo` against the other rows is possible **Feature Envy**. `lcom4>1` on a class is possible **Divergent Change**. A symbol with tiny `loc`, low `ccx`, and fan-out 1 is a possible **Middle Man** (shallow pass-through; apply the deletion test: does deleting it concentrate complexity or just remove indirection?).
 - **Interface contract**: `ripwire <path> --graph-query='kind(all,iface)' --legend=dict --top-k=40` to list the interfaces, then one MCP `lego` / `ripwire <path> --lego=<Type> --legend=dict` per interface that has implementors, capped at ten, through MCP `batch` when it fits. A hit is an implementor missing most of the contract (**Refused Bequest**), or an interface with only one implementor (possible **Speculative Generality** / hypothetical seam). No interface with implementors means not applicable.
 

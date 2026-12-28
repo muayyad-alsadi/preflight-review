@@ -38,7 +38,7 @@ Always pass `--no-pager` to git commands. Record the stamp with `git --no-pager 
 Exclude non-code files, tests, and vendored/build trees by **extension and standard directory** — never run `git ls-files` (on large repos that lists 10,000+ paths and burns tokens):
 
 - Pass **one repeatable `--exclude=<substr>` flag per pattern** (do **not** comma-join them: `--exclude=a,b` matches a literal comma and excludes nothing).
-- On all production graph commands (`--mermaid`, `--zoom --mermaid`, `--deps`, `--hotspots`, `--metrics`, `--graph-query`, `--field-affinity`), pass:
+- On all production graph commands (`--mermaid`, `--zoom --mermaid`, `--deps`, `--hotspots`, `--metrics`, `--context-ratio`, `--graph-query`, `--field-affinity`), pass:
   - `--ignore-tests` (keep tests included only on `--seams` and `--report`)
   - non-code doc/config extensions: `--exclude=.md --exclude=.rst --exclude=.txt --exclude=.json --exclude=.yaml --exclude=.yml --exclude=.toml` (drops `goals/`, `docs/`, `specs/`, `plans/`, `rfcs/`, `skills/`, etc. regardless of what the repo names them)
   - vendored, build, and template/example dirs: `--exclude=vendor/ --exclude=third_party/ --exclude=node_modules/ --exclude=target/ --exclude=build/ --exclude=dist/ --exclude=templates/ --exclude=examples/ --exclude=fixtures/`
@@ -72,12 +72,13 @@ When mode is `full` or `diagnostic`, also run these in the same batch (with `--i
 - `ripwire <path> --graph-query='ccx(kind(all,fn),15)' --ignore-tests --legend=dict --top-k=40 --exclude=...` (production functions over cognitive complexity 15)
 - `ripwire <path> --graph-query='callers(ccx(kind(all,fn),15),3)' --ignore-tests --legend=dict --top-k=40 --exclude=...` (blast radius of refactoring hotspots: small closure = quick win, wide closure = staged rollout)
 - `ripwire <path> --metrics --ignore-tests --legend=dict --top-k=40 --exclude=...` (shallow pass-through candidates: tiny `loc`, low `ccx`, fan-out 1; plus `cbo` and `lcom4`)
+- `ripwire <path> --context-ratio --ignore-tests --legend=dict --limit=30 --exclude=...` (high `read_ratio`/`ent_ratio` symbols that force readers to jump across many files — split-locality deepening candidates)
 - `ripwire <path> --field-affinity --ignore-tests --legend=dict --exclude=...` (structs/classes with disjoint field subsets — split or deepen candidates)
 - `ripwire <path> --graph-query='kind(all,iface)' --ignore-tests --legend=dict --top-k=20 --exclude=...` then `--lego=<Type> --legend=dict` on interfaces with implementors (1 implementor = hypothetical seam)
 
 When mode is `full` or `as-is`, also identify the project archetype (web app, service, CLI, library, desktop app, or monorepo), entry points, and 3–6 key symbols:
 - Read only top-level manifests (`Cargo.toml`, `package.json`, `pyproject.toml`, `go.mod`, etc.) for project identity and tech stack. Never read `.env` or credential files.
-- Run `ripwire <path> --for="main entry point routing command handler" --format=lines --signatures-only --token-budget=2000` (or MCP `explore`) to locate the execution skeleton.
+- Run `ripwire <path> --for="main entry point routing command handler" --with-graph --signatures-only --token-budget=2000` (omit `--format=lines` here because `--with-graph` emits its `<graph fmt="mermaid">` anchor subgraph in XML mode; strip any absolute `<path>/` prefix from node labels) to locate the execution skeleton and seed Diagram 3 directly.
 - Run `ripwire <path> --callees=<ENTRY> --format=lines` or `--path=<ENTRY>,<DATA>` to verify the primary execution and data flow.
 - Run `ripwire <path> --expand=<SYM> --format=lines` (or MCP `fetch_body`) on 3–6 high-signal symbols for the annotated snippets (auth guards, dispatchers, core state transitions, seam adapters — never boilerplate or config dumps).
 
@@ -97,12 +98,12 @@ Build Mermaid diagrams grounded strictly in the ripwire outputs. Use the **exact
    - Start directly from `ripwire <path> --zoom --mermaid`.
    - **Strip any absolute `<path>/` prefix** from subgraph and node labels so every label is repo-relative.
 3. **Primary Execution and Data Flow (`flowchart LR` or `sequenceDiagram`)**:
-   - Show the real flow from entry point → core modules → data/storage/output, using only verified `--for`, `--callees`, and `--path` edges.
+   - Start from `--for="..." --with-graph`'s `<graph fmt="mermaid">` anchor subgraph (stripping any absolute `<path>/` prefix), then extend from entry point → core modules → data/storage/output using only verified `--callees` and `--path` edges.
 
 ### Part 2 — Diagnostic & Refactoring Diagrams (`full` or `diagnostic` mode)
 
 4. **Top 3–5 Deepening / Refactoring Cards (Before / After Mermaid pairs)**:
-   - Select the highest-leverage candidates from `--hotspots`, `--deps` cycles, `--seams`, `ccx` + `callers(ccx(...),3)`, `--metrics` shallow pass-throughs (deletion test), `--field-affinity` splits, and `--lego` 1-adapter hypothetical seams.
+   - Select the highest-leverage candidates from `--hotspots`, `--deps` cycles, `--seams`, `ccx` + `callers(ccx(...),3)`, `--metrics` shallow pass-throughs (deletion test), `--context-ratio` high reader-load/split-locality modules, `--field-affinity` splits, and `--lego` 1-adapter hypothetical seams.
    - For each candidate, build a concise **Before** Mermaid diagram (showing the real cycle, leak, shallow chain, or tangled hub styled in red/amber) and an **After** Mermaid diagram (showing the deepened module or clean seam styled in dark slate/emerald).
    - Rate each candidate: strength (`Strong`, `Worth exploring`, or `Speculative`) and rollout (`quick win` for small caller closure, `staged` for wide caller closure).
    - Name the single **Top recommendation** to tackle first and why.

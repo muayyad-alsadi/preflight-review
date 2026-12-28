@@ -45,6 +45,9 @@ When the live tree matches the review target, run the applicable commands togeth
   - `ripwire <path> --layout=<STRUCT> --legend=dict` for each changed FFI/wire struct (capped at 5).
 - **Feature flags & dark gates** (when flags, env vars, or conditional gates are touched):
   - `ripwire <path> --flags --legend=dict`
+  - `ripwire <path> --flags --flip=<NAME> --legend=dict` for each touched flag or dark gate (capped at 3) to see live code, transitive reach, and test coverage when flipped on.
+- **Doc drift with history** (when the diff modifies markdown docs or deletes/renames public symbols):
+  - `ripwire <path> --doc-drift --with-history --legend=dict` to separate deleted symbols (with the removing commit) from typos or external names.
 - **Closed claim verification**:
   - `ripwire <path> --verify='calls(A,B)'` or `--verify='unused(X)'` on every high-impact safety claim.
 - **Sibling-bug sweep**:
@@ -69,13 +72,15 @@ Done when applicable ABI/layout/flag/verify/sibling checks have run and the safe
 Measure structural drift that quick diffs miss.
 
 Run these together:
-- **Delta Maintainability Model (DMM)**:
+- **Delta Maintainability Model (DMM) & stale acks**:
   - Range mode: `ripwire <path> --dmm=<base>..<head> --legend=dict`
   - Workspace mode: `ripwire <path> --dmm --legend=dict` (or `--dmm=<base>.. --legend=dict` on a multi-commit branch with uncommitted edits)
+  - When `.ripwire_quality_ack` exists (or Step 1 reported `stale > 0`): `ripwire <path> --quality-delta=<base>..<head> --show-stale --format=lines` (or `--quality-delta --show-stale --format=lines` in workspace mode) to surface stale quality acks.
 - When the live tree matches the target:
   - **Field affinity**: `ripwire <path> --field-affinity --legend=dict` — keep rows touching structs or classes in the diff (strong **Divergent Change** / **Feature Envy** evidence).
   - **Comment coherence**: `ripwire <path> --comment-coherence --legend=dict` — keep rows in changed files where doc comments contradict or drift from code (reads past Rust `#[derive]` and TS/JS/Dart `@Decorator`).
   - **Naming consistency**: `ripwire <path> --naming-consistency --legend=dict` — keep rows in changed files where new names break the repo's case/naming vote (**Mysterious Name** evidence).
+  - **Custom lint rules & profile heat** (conditional, zero cost when absent): if the repo ships a YAML ripwire lint-rules directory (e.g., `.ripwire-lint/`), run `ripwire <path> --lint-rules=<dir> --legend=dict` and keep hits in changed files. If the user supplies a profile report, run `ripwire <path> --lint --with-profile=<file> --legend=dict` to prioritize hot-path perf findings in the diff.
 
 When `HEAD` is not the head id, run `--dmm=<base>..<head>` only and state that the live-tree semantics checks were skipped because the working tree does not match `<head>`.
 

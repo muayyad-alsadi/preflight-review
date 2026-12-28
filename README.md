@@ -29,6 +29,13 @@ Open the agent chat. Type `/` and choose the skill name.
 | `preflight-deep-diff` | You want a deep diff review (runs `preflight-diff` plus ABI/layout, DMM, safety proof, field affinity, comment coherence, naming consistency, and cross-root framework reuse in one run). |
 | `preflight-deep-audit` | You want a deep codebase audit (runs `preflight-audit` plus deepening opportunities, arch rules, field affinity, comment coherence, naming consistency, flags, stray branches, tool health, and cross-root framework reuse in one run). |
 | `preflight-diagram` | You want synchronized `diagram.md` (Mermaid) and `diagram.html` diagrams covering as-is architecture and diagnostic/refactoring opportunities (supports full, as-is-only, or refactoring-only runs). |
+| `preflight-plan` | You want to review a `PLAN.md`, `DESIGN.md`, or RFC against the live codebase (symbol reality, blast radius, shared state, parallel-lane collisions, and reuse) before coding. |
+| `preflight-release` | You want a multi-PR, stacked-branch, or tag-to-tag release readiness check (merge conflicts, stranded branches, ABI/layout, feature flags, DMM trend, and doc drift). |
+| `preflight-rules` | You want to audit `AGENTS.md`, `CLAUDE.md`, `.cursor/rules/**`, and `SKILL.md` for untrusted instructions, stale code refs, redundant prose, and rules to promote into `--arch` or lint checks. |
+| `preflight-upgrade` | You want to preflight a dependency upgrade, framework migration, or vendored-library removal using multi-root ripwire analysis. |
+| `preflight-teach` | You want a plain-English onboarding guide for one subsystem combining call-graph traces, progressive Mermaid diagrams, and design-doc rationale (`how` + `why`). |
+| `preflight-refactor` | You explicitly want to execute a safe, behavior-preserving refactor (pins tests first, subtracts dead code, migrates callers atomically, and proves reader load dropped). |
+| `preflight-pr` | You want to write a concise, evidence-backed PR body with a visual summary, before/after evidence, and ripwire-verified merge danger. |
 
 Run only one skill per task. A deep skill already runs its base skill and returns one merged report.
 

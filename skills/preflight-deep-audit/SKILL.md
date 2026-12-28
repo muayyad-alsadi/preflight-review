@@ -46,13 +46,17 @@ Run these together:
   - `ripwire <path> --arch=<rules-file> --legend=dict`
 - **Field affinity**:
   - `ripwire <path> --field-affinity --legend=dict` (finds structs/classes whose methods touch disjoint field subsets — candidates to split or deepen).
+- **External context ratio (reader load & split locality)**:
+  - `ripwire <path> --context-ratio --ignore-tests --legend=dict --limit=40` (`ent_ratio=` and `read_ratio=` measure how much a reader must know outside a symbol's own file — high ratios are strong split-locality and deepening candidates).
+- **Multi-family hotspot join**:
+  - `ripwire <path> --ensemble --legend=dict --limit=40` (ranks functions where 3–4 orthogonal evidence families agree — highest-confidence trouble spots).
 - **Optional visual map** (only when the user asks for a visual diagram):
   - `ripwire <path> --mermaid` (no `--legend=` flag).
 
 Combine these with Step 1's `--communities`, `--deps`, `--seams`, `--metrics`, `--lego`, `--cochange-groups`, and `ccx(...)` / `callers(ccx(...),3)` outputs to produce up to **5 ranked Deepening Opportunities**:
 - **Shallow pass-throughs (deletion test)**: symbols or wrappers with tiny `loc`, low `ccx`, and `fan-out=1` where deleting the layer removes indirection without concentrating complexity.
 - **Hypothetical seams (one adapter)**: interfaces from `--lego` with only 1 implementor and no external contract need.
-- **Split locality**: concepts scattered across multiple files that co-change (`--cochange-groups`) or leak across seams (`--seams` / `--communities`).
+- **Split locality & high reader load**: concepts scattered across multiple files that co-change (`--cochange-groups`), leak across seams (`--seams` / `--communities`), or score high on `--context-ratio` (`read_ratio` / `ent_ratio`).
 - **High-leverage refactor targets**: high `ccx` + high churn + small `callers(ccx(...),3)` closure (safe quick wins) vs wide caller closure (needs staged rollout).
 
 For each deepening opportunity, report: files/modules, problem (friction), concrete deepening change, expected leverage/locality/test benefit, and strength (`Strong`, `Worth exploring`, or `Speculative`).
@@ -66,17 +70,23 @@ Check repo-wide drift, native/FFI surfaces, dark gates, stranded branches, and i
 Run these together:
 - `ripwire <path> --comment-coherence --legend=dict` (stale or contradictory doc comments, reading past Rust `#[derive]` and TS/JS/Dart `@Decorator`).
 - `ripwire <path> --naming-consistency --legend=dict` (corpus-calibrated naming drift per language and symbol kind).
-- `ripwire <path> --flags --legend=dict` (feature flags, env reads, and dark gates).
-- `ripwire <path> --stray-content --legend=dict` (unmerged work stranded on stale branches; skip if no git history).
+- `ripwire <path> --doc-drift --with-history --legend=dict` (separates doc anchors whose symbols were deleted in git history — naming the removing commit — from typos or external names; skip `--with-history` if no git history).
+- `ripwire <path> --flags --legend=dict` (feature flags, env reads, and dark gates), then `ripwire <path> --flags --flip=<NAME> --legend=dict` on up to 3 top dark or risky gates to measure their live-code blast radius and test coverage.
+- `ripwire <path> --owners --legend=dict` (bus-factor ownership per file; join `bf="1"` onto Step 1's top hotspots; skip if no git history).
+- `ripwire <path> --stray-content --plan --legend=dict` (unmerged work stranded on stale branches with conflict-ordered landing plan; skip if no git history).
 - `ripwire <path> --doctor --legend=dict` (cache, grammar, and binary health — report any warnings that could affect audit completeness).
+- **Conditional repo-local checks** (run only when the artifact exists):
+  - If `.ripwire_notes` exists: `ripwire <path> --notes --legend=dict` (surface pinned field notes and flag `dangling="1"` notes on deleted or renamed targets).
+  - If the repo ships a YAML ripwire lint-rules directory (e.g., `.ripwire-lint/`): `ripwire <path> --lint-rules=<dir> --legend=dict`.
+  - If the user supplies a profile report: `ripwire <path> --lint --with-profile=<file> --legend=dict` to join measured runtime heat onto perf lints.
 - **ABI & struct layout** (when the codebase has C, C++, Rust, or Go FFI/wire structs):
   - `ripwire <path> --abi --legend=dict`
   - `ripwire <path> --layout=<STRUCT> --legend=dict` on top FFI/wire structs (capped at 5).
 
 Return:
-- Top comment-coherence and naming-consistency findings (grouped by module).
-- Dark flags or unguarded env reads.
-- Stranded branch content summary.
+- Top comment-coherence, naming-consistency, and git-confirmed doc-drift findings (grouped by module).
+- Dark flags or unguarded env reads (plus `--flip` blast radius for the top gates).
+- Single-owner (`bf=1`) hotspots from `--owners`, and stranded branch landing plan from `--stray-content --plan`.
 - Any ABI/layout risks and `--doctor` health warnings.
 
 Done when all hygiene, flag, history, ABI, and doctor checks have returned.

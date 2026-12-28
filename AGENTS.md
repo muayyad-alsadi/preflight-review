@@ -19,6 +19,13 @@ The review uses the ripwire code graph.
 | `preflight-deep-diff` | `skills/preflight-deep-diff/SKILL.md` | Full `preflight-diff` plus deep ABI, DMM, safety proof, semantics, and cross-root reuse |
 | `preflight-deep-audit` | `skills/preflight-deep-audit/SKILL.md` | Full `preflight-audit` plus deepening opportunities, arch rules, hygiene, history, and cross-root reuse |
 | `preflight-diagram` | `skills/preflight-diagram/SKILL.md` | Generate synchronized `diagram.md` (Mermaid) and `diagram.html` architecture diagrams from ripwire |
+| `preflight-plan` | `skills/preflight-plan/SKILL.md` | Review a `PLAN.md`, `DESIGN.md`, or RFC against the live codebase before coding |
+| `preflight-release` | `skills/preflight-release/SKILL.md` | Audit multi-PR, stacked-branch, or tag-to-tag release readiness |
+| `preflight-rules` | `skills/preflight-rules/SKILL.md` | Audit `AGENTS.md`, `CLAUDE.md`, `.cursor/rules/**`, and `SKILL.md` against tooling and code |
+| `preflight-upgrade` | `skills/preflight-upgrade/SKILL.md` | Multi-root preflight for dependency upgrades, framework migrations, and vendored-lib removal |
+| `preflight-teach` | `skills/preflight-teach/SKILL.md` | Plain-English subsystem guide combining call-graph flow, progressive diagrams, and design-doc rationale |
+| `preflight-refactor` | `skills/preflight-refactor/SKILL.md` | Behavior-preserving refactoring workflow (edits code: pin tests, subtract dead weight, atomic migrate, prove reader-load drop) |
+| `preflight-pr` | `skills/preflight-pr/SKILL.md` | Write a concise, evidence-backed PR body (visual summary, before/after evidence, door and blast radius) |
 
 Install with `npx skills add owner/repo`.
 
@@ -39,6 +46,21 @@ architecture deepening review. A full audit has no base id and no head id.
 
 Use `preflight-diagram` when the user asks to diagram or visualize a
 codebase as `diagram.md` and `diagram.html`.
+
+Use `preflight-plan` when the user asks to review a plan, design doc, or
+RFC against the live codebase before coding.
+Use `preflight-release` when the user asks for release readiness or a
+stacked-branch merge check.
+Use `preflight-rules` when the user asks to audit `AGENTS.md`,
+`CLAUDE.md`, rules, or `SKILL.md` files for drift and enforceability.
+Use `preflight-upgrade` when the user asks to preflight a dependency
+upgrade or framework migration.
+Use `preflight-teach` when the user asks to explain how a subsystem works
+and why it is built that way.
+Use `preflight-refactor` only when the user explicitly asks to refactor
+code (all other `preflight-*` skills are strictly read-only).
+Use `preflight-pr` when the user asks to write a PR body or description
+for a branch.
 
 When the request names the wrong skill, switch to the skill that matches
 the subject. Say which skill you use.
@@ -98,8 +120,10 @@ trigger.
 ## When you change these skills
 
 The skill `name` matches the directory name: `preflight-diff`,
-`preflight-audit`, `preflight-deep-diff`, `preflight-deep-audit`, or
-`preflight-diagram`.
+`preflight-audit`, `preflight-deep-diff`, `preflight-deep-audit`,
+`preflight-diagram`, `preflight-plan`, `preflight-release`,
+`preflight-rules`, `preflight-upgrade`, `preflight-teach`,
+`preflight-refactor`, or `preflight-pr`.
 
 Put a step in the skill that owns that step. Put a rule that applies
 to both skills in this file.
